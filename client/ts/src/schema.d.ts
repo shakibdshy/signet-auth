@@ -1149,7 +1149,7 @@ export interface components {
             user_id?: string;
         };
         AdminListUsersResult: {
-            Users: components["schemas"]["UserInfo"][];
+            users: components["schemas"]["UserInfo"][];
         };
         AdminSetUserRoleInput: {
             roles: string[];
@@ -1192,7 +1192,7 @@ export interface components {
             owner_id: string;
         };
         CreateOrganizationResult: {
-            Organization: components["schemas"]["Organization"];
+            organization: components["schemas"]["Organization"];
         };
         CreateSSOConnectionInput: {
             client_id: string;
@@ -1231,26 +1231,26 @@ export interface components {
             user_id: string;
         };
         ImpersonationResult: {
-            AdminID: string;
-            Token: string;
+            admin_id: string;
+            token: string;
         };
         ListAPIKeysResult: {
             keys: components["schemas"]["APIKey"][];
         };
         ListOrganizationMembersResult: {
-            Members: components["schemas"]["MemberInfo"][];
+            members: components["schemas"]["MemberInfo"][];
         };
         ListOrganizationsResult: {
-            Organizations: components["schemas"]["Organization"][];
+            organizations: components["schemas"]["Organization"][];
         };
         ListSessionsResult: {
             sessions: components["schemas"]["SessionInfo"][];
         };
         MemberInfo: {
-            Email: string;
-            Name: string;
-            Role: string;
-            UserID: string;
+            email: string;
+            name: string;
+            role: string;
+            user_id: string;
         };
         OAuthAuthorizeInput: {
             audience: string;
@@ -1290,10 +1290,10 @@ export interface components {
         };
         Organization: {
             /** Format: date-time */
-            CreatedAt: string;
-            ID: string;
-            Name: string;
-            OwnerID: string;
+            created_at: string;
+            id: string;
+            name: string;
+            owner_id: string;
         };
         PasskeyCeremonyResult: {
             options: number[];

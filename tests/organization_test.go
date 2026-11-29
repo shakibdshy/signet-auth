@@ -157,7 +157,7 @@ func TestOrganizationCreateMemberAndActive(t *testing.T) {
 	}
 	rr := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/set-active-organization",
-		strings.NewReader(`{"org_id":"`+created.Organization.ID+`"}`))
+		strings.NewReader(`{"organization_id":"`+created.Organization.ID+`"}`))
 	req.AddCookie(&http.Cookie{Name: "__Host-signet_session", Value: token, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 	csrfToken, csrfCookie := issueCSRFToken(t, client)
 	req.AddCookie(csrfCookie)
@@ -208,7 +208,7 @@ func TestOrganizationTamperedCookieIgnored(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: "signet_active_org", Value: "tampered.value", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 	rr := httptest.NewRecorder()
 	client.Handler().ServeHTTP(rr, req)
-	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"ID":""`) {
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"id":""`) {
 		t.Fatalf("status = %d body = %s", rr.Code, rr.Body.String())
 	}
 }
@@ -340,7 +340,7 @@ func TestOrganizationHTTPEndpoints(t *testing.T) {
 	var result struct {
 		Organization struct {
 			ID string `json:"id"`
-		} `json:"Organization"`
+		} `json:"organization"`
 	}
 	if err := json.Unmarshal(created.Body.Bytes(), &result); err != nil || result.Organization.ID == "" {
 		t.Fatalf("decode = %v body = %s", err, created.Body.String())
@@ -358,7 +358,7 @@ func TestOrganizationHTTPEndpoints(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/organization-members?organization_id="+orgID, nil)
 	req.AddCookie(cookies)
 	client.Handler().ServeHTTP(rr, req)
-	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "Members") {
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "members") {
 		t.Fatalf("members status = %d body = %s", rr.Code, rr.Body.String())
 	}
 	rr = httptest.NewRecorder()

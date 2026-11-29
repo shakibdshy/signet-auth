@@ -127,7 +127,7 @@ TOKEN=$(echo "$RESP" | jq -r .csrf_token)
 ORG=$(curl -s -b jar.txt -c jar.txt -H "X-CSRF-Token: $TOKEN" \
   -H 'Content-Type: application/json' -d '{"name":"Acme"}' \
   http://localhost:8080/auth/organizations)
-ORG_ID=$(echo "$ORG" | jq -r .Organization.ID)
+ORG_ID=$(echo "$ORG" | jq -r .organization.id)
 curl -s -b jar.txt http://localhost:8080/auth/organizations
 
 # Add, promote and remove a member (owner/admin only).

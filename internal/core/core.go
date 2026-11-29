@@ -747,10 +747,10 @@ type RevokeAPIKeyInput struct {
 
 // Organization is a group of Users sharing membership and roles.
 type Organization struct {
-	ID        string
-	OwnerID   string
-	Name      string
-	CreatedAt time.Time
+	ID        string    `json:"id"`
+	OwnerID   string    `json:"owner_id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // OrganizationStore persists Organizations and Memberships. It is optional.
@@ -777,7 +777,9 @@ type CreateOrganizationInput struct {
 }
 
 // CreateOrganizationResult carries the created Organization.
-type CreateOrganizationResult struct{ Organization *Organization }
+type CreateOrganizationResult struct {
+	Organization *Organization `json:"organization"`
+}
 
 // ListOrganizationsInput selects a User's Organizations.
 type ListOrganizationsInput struct {
@@ -786,7 +788,9 @@ type ListOrganizationsInput struct {
 }
 
 // ListOrganizationsResult contains a User's Organizations.
-type ListOrganizationsResult struct{ Organizations []*Organization }
+type ListOrganizationsResult struct {
+	Organizations []*Organization `json:"organizations"`
+}
 
 // AddOrganizationMemberInput adds a Member to an Organization.
 type AddOrganizationMemberInput struct {
@@ -808,14 +812,16 @@ type ListOrganizationMembersInput struct {
 // resolved from the application Store at read time; they are empty when the
 // membership references a User the Store no longer has.
 type MemberInfo struct {
-	UserID string
-	Role   string
-	Name   string
-	Email  string
+	UserID string `json:"user_id"`
+	Role   string `json:"role"`
+	Name   string `json:"name"`
+	Email  string `json:"email"`
 }
 
 // ListOrganizationMembersResult contains an Organization's Members.
-type ListOrganizationMembersResult struct{ Members []*MemberInfo }
+type ListOrganizationMembersResult struct {
+	Members []*MemberInfo `json:"members"`
+}
 
 // SetActiveOrganizationInput selects an Active organization.
 type SetActiveOrganizationInput struct {
@@ -825,7 +831,9 @@ type SetActiveOrganizationInput struct {
 }
 
 // ActiveOrganization is the currently selected Organization.
-type ActiveOrganization struct{ ID string }
+type ActiveOrganization struct {
+	ID string `json:"id"`
+}
 
 // AdminListUsersInput selects the User list for an administrator.
 type AdminListUsersInput struct {
@@ -834,7 +842,9 @@ type AdminListUsersInput struct {
 }
 
 // AdminListUsersResult contains safe User fields.
-type AdminListUsersResult struct{ Users []*UserInfo }
+type AdminListUsersResult struct {
+	Users []*UserInfo `json:"users"`
+}
 
 // UserInfo is a safe representation of a User.
 type UserInfo struct {
@@ -918,8 +928,8 @@ type ImpersonateUserInput struct {
 
 // ImpersonationResult carries the temporary credentials.
 type ImpersonationResult struct {
-	Token   string
-	AdminID string
+	Token   string `json:"token"`
+	AdminID string `json:"admin_id"`
 }
 
 // StopImpersonatingInput identifies an impersonation to stop.

@@ -7851,7 +7851,7 @@
       },
       "AdminListUsersResult": {
         "properties": {
-          "Users": {
+          "users": {
             "items": {
               "$ref": "#/components/schemas/UserInfo",
               "nullable": true
@@ -7860,7 +7860,7 @@
           }
         },
         "required": [
-          "Users"
+          "users"
         ],
         "type": "object"
       },
@@ -8051,13 +8051,13 @@
       },
       "CreateOrganizationResult": {
         "properties": {
-          "Organization": {
+          "organization": {
             "$ref": "#/components/schemas/Organization",
             "nullable": true
           }
         },
         "required": [
-          "Organization"
+          "organization"
         ],
         "type": "object"
       },
@@ -8202,16 +8202,16 @@
       },
       "ImpersonationResult": {
         "properties": {
-          "AdminID": {
+          "admin_id": {
             "type": "string"
           },
-          "Token": {
+          "token": {
             "type": "string"
           }
         },
         "required": [
-          "Token",
-          "AdminID"
+          "token",
+          "admin_id"
         ],
         "type": "object"
       },
@@ -8232,7 +8232,7 @@
       },
       "ListOrganizationMembersResult": {
         "properties": {
-          "Members": {
+          "members": {
             "items": {
               "$ref": "#/components/schemas/MemberInfo",
               "nullable": true
@@ -8241,13 +8241,13 @@
           }
         },
         "required": [
-          "Members"
+          "members"
         ],
         "type": "object"
       },
       "ListOrganizationsResult": {
         "properties": {
-          "Organizations": {
+          "organizations": {
             "items": {
               "$ref": "#/components/schemas/Organization",
               "nullable": true
@@ -8256,7 +8256,7 @@
           }
         },
         "required": [
-          "Organizations"
+          "organizations"
         ],
         "type": "object"
       },
@@ -8277,24 +8277,24 @@
       },
       "MemberInfo": {
         "properties": {
-          "Email": {
+          "email": {
             "type": "string"
           },
-          "Name": {
+          "name": {
             "type": "string"
           },
-          "Role": {
+          "role": {
             "type": "string"
           },
-          "UserID": {
+          "user_id": {
             "type": "string"
           }
         },
         "required": [
-          "UserID",
-          "Role",
-          "Name",
-          "Email"
+          "user_id",
+          "role",
+          "name",
+          "email"
         ],
         "type": "object"
       },
@@ -8438,25 +8438,25 @@
       },
       "Organization": {
         "properties": {
-          "CreatedAt": {
+          "created_at": {
             "format": "date-time",
             "type": "string"
           },
-          "ID": {
+          "id": {
             "type": "string"
           },
-          "Name": {
+          "name": {
             "type": "string"
           },
-          "OwnerID": {
+          "owner_id": {
             "type": "string"
           }
         },
         "required": [
-          "ID",
-          "OwnerID",
-          "Name",
-          "CreatedAt"
+          "id",
+          "owner_id",
+          "name",
+          "created_at"
         ],
         "type": "object"
       },
