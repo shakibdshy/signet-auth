@@ -63,7 +63,9 @@ err = auth.AddOrganizationMember(ctx, signet.AddOrganizationMemberInput{
     ActorID: userID, SessionToken: sessionToken,
 })
 members, _ := auth.ListOrganizationMembers(ctx, created.Organization.ID, userID, sessionToken)
-// ListOrganizationMembersResult carries []*MemberInfo (User ID + role).
+// ListOrganizationMembersResult carries []*MemberInfo (User ID, role, name and
+// email). Name and Email resolve from the application Store at read time and
+// are empty when the membership references a User the Store no longer has.
 
 err = auth.SetOrganizationMemberRole(ctx, created.Organization.ID, memberID, "admin", userID, sessionToken)
 err = auth.RemoveOrganizationMember(ctx, created.Organization.ID, memberID, userID, sessionToken)
@@ -76,7 +78,9 @@ invitation email is sent, and someone without an account must sign up first. Cal
 member endpoint without `organization_id` returns `400 invalid_input`.
 
 Creation requires `PermissionOrgsCreate`; member changes require `PermissionOrgsMemberAdd`,
-`PermissionOrgsMemberRole` and `PermissionOrgsMemberRemove`. Organization-scoped checks re-read
+`PermissionOrgsMemberRole` and `PermissionOrgsMemberRemove` — and listing Members requires the
+same `organizations:member-add` grant, so only owners and admins see member names and emails.
+Organization-scoped checks re-read
 membership from `OrganizationStore` and consult `AuthorizeIn.AuthorizeIn` with the
 organization ID — the wired policy, or the built-in policy when none was
 configured. The plain global `Authorize` is consulted only by that fallback path.

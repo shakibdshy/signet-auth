@@ -8277,6 +8277,12 @@
       },
       "MemberInfo": {
         "properties": {
+          "Email": {
+            "type": "string"
+          },
+          "Name": {
+            "type": "string"
+          },
           "Role": {
             "type": "string"
           },
@@ -8286,7 +8292,9 @@
         },
         "required": [
           "UserID",
-          "Role"
+          "Role",
+          "Name",
+          "Email"
         ],
         "type": "object"
       },

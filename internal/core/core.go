@@ -804,10 +804,14 @@ type ListOrganizationMembersInput struct {
 	UserID string
 }
 
-// MemberInfo is a safe representation of a Membership.
+// MemberInfo is a safe representation of a Membership. Name and Email are
+// resolved from the application Store at read time; they are empty when the
+// membership references a User the Store no longer has.
 type MemberInfo struct {
 	UserID string
 	Role   string
+	Name   string
+	Email  string
 }
 
 // ListOrganizationMembersResult contains an Organization's Members.
