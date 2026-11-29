@@ -122,7 +122,7 @@ func createSelfServeOrganization(t *testing.T, client *signet.Client, cookies []
 	var result struct {
 		Organization struct {
 			ID string `json:"id"`
-		} `json:"Organization"`
+		} `json:"organization"`
 	}
 	if err := json.Unmarshal(created.Body.Bytes(), &result); err != nil || result.Organization.ID == "" {
 		t.Fatalf("decode create = %v, body = %s", err, created.Body.String())
@@ -144,14 +144,14 @@ func TestSelfServeOrganizationHTTPFlow(t *testing.T) {
 		t.Fatalf("decode wire = %v", err)
 	}
 	var orgWire map[string]json.RawMessage
-	if err := json.Unmarshal(wire["Organization"], &orgWire); err != nil {
-		t.Fatalf("decode wire Organization = %v", err)
+	if err := json.Unmarshal(wire["organization"], &orgWire); err != nil {
+		t.Fatalf("decode wire organization = %v", err)
 	}
-	if _, ok := orgWire["ID"]; !ok {
-		t.Fatalf("create response has no Organization.ID key: %s", createdBody)
+	if _, ok := orgWire["id"]; !ok {
+		t.Fatalf("create response has no lowercase organization.id key: %s", createdBody)
 	}
-	if _, ok := orgWire["id"]; ok {
-		t.Fatalf("create response has lowercase Organization.id key: %s", createdBody)
+	if _, ok := orgWire["ID"]; ok {
+		t.Fatalf("create response still has the Go-cased Organization.ID key: %s", createdBody)
 	}
 	role, err := store.MemberRole(ctx, orgID, ownerID)
 	if err != nil || role != "owner" {
@@ -187,7 +187,7 @@ func TestSelfServeOrganizationDeniesMemberMutations(t *testing.T) {
 	var result struct {
 		Organization struct {
 			ID string `json:"id"`
-		} `json:"Organization"`
+		} `json:"organization"`
 	}
 	if err := json.Unmarshal(created.Body.Bytes(), &result); err != nil || result.Organization.ID == "" {
 		t.Fatalf("decode create = %v, body = %s", err, created.Body.String())
@@ -230,7 +230,7 @@ func TestSelfServeOrganizationDeniesNonMembers(t *testing.T) {
 	var result struct {
 		Organization struct {
 			ID string `json:"id"`
-		} `json:"Organization"`
+		} `json:"organization"`
 	}
 	if err := json.Unmarshal(created.Body.Bytes(), &result); err != nil || result.Organization.ID == "" {
 		t.Fatalf("decode create = %v, body = %s", err, created.Body.String())
@@ -303,7 +303,7 @@ func TestSelfServeOrganizationRequiresFreshSessionWindow(t *testing.T) {
 	var result struct {
 		Organization struct {
 			ID string
-		} `json:"Organization"`
+		} `json:"organization"`
 	}
 	if err := json.Unmarshal(created.Body.Bytes(), &result); err != nil || result.Organization.ID == "" {
 		t.Fatalf("decode create = %v, body = %s", err, created.Body.String())

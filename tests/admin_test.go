@@ -379,7 +379,7 @@ func TestAdminHTTPEndpoints(t *testing.T) {
 		t.Fatalf("impersonate status = %d body = %s", imp.Code, imp.Body.String())
 	}
 	var started struct {
-		Token string `json:"Token"`
+		Token string `json:"token"`
 	}
 	if err := json.Unmarshal(imp.Body.Bytes(), &started); err != nil || started.Token == "" {
 		t.Fatalf("impersonate decode = %v body = %s", err, imp.Body.String())

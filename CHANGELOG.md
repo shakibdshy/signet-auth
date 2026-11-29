@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking (wire key casing):** every organization and admin response now
+  uses snake_case keys, finishing the conversion `POST /passkeys/signin-finish`
+  and `GET /admin-user-sessions` started. `POST /organizations` returns
+  `organization` (with `id`, `owner_id`, `name`, `created_at`),
+  `GET /organizations` returns `organizations`, `GET /organization-members`
+  returns `members` with `user_id`, `role`, `name` and `email`,
+  `GET /active-organization` returns `id`, `GET /admin-users` returns `users`,
+  and `POST /impersonate` returns `token` and `admin_id` — all previously
+  Go-cased. `POST /set-active-organization` now takes `organization_id` (was
+  `org_id`), matching the member endpoints, and a request without it returns
+  `400 invalid_input` like every other organization endpoint instead of a
+  permission-flavored `403 forbidden`. Clients reading the Go-cased keys
+  or sending `org_id` must switch to the lowercase forms.
+
 ### Added
 
 - `GET /organization-members` (and `ListOrganizationMembers`) returns each

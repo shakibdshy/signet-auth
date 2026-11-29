@@ -313,19 +313,19 @@ forged by the client.
 ```ts
 // Create and list Organizations.
 const created = await auth.createOrganization({ name: 'Acme' });
-const orgId = created.Organization.id;
-const { Organizations: orgs } = await auth.listOrganizations();
+const orgId = created.organization.id;
+const { organizations: orgs } = await auth.listOrganizations();
 
 // Manage Memberships. Role changes are guarded by the backend Authorizer.
 // Add by User ID, or by email when the User already has an account.
 await auth.addOrganizationMember({ organization_id: orgId, user_id: userId, role: 'member' });
 await auth.addOrganizationMember({ organization_id: orgId, email: 'member@example.com', role: 'member' });
-const { Members: members } = await auth.listOrganizationMembers(orgId);
+const { members: members } = await auth.listOrganizationMembers(orgId);
 await auth.setOrganizationMemberRole({ organization_id: orgId, user_id: userId, role: 'admin' });
 await auth.removeOrganizationMember({ organization_id: orgId, user_id: userId });
 
 // Select, read and clear the active Organization.
-await auth.setActiveOrganization({ org_id: orgId });
+await auth.setActiveOrganization({ organization_id: orgId });
 const active = await auth.activeOrganization(); // { id: '...' }
 await auth.clearActiveOrganization();
 ```
