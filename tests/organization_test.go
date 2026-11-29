@@ -143,6 +143,18 @@ func TestOrganizationCreateMemberAndActive(t *testing.T) {
 	if err != nil || len(members.Members) != 2 {
 		t.Fatalf("members = %+v, err = %v", members, err)
 	}
+	// Identity resolves at read time for a real User; the membership that
+	// references "user-1" — never signed up — renders best-effort with
+	// empty identity fields instead of failing the list.
+	for _, member := range members.Members {
+		if member.UserID == ownerID {
+			if member.Email != "owner@example.com" || member.Name != signUp.User.Name {
+				t.Fatalf("owner identity = %+v, want the SignUp profile", member)
+			}
+		} else if member.Name != "" || member.Email != "" {
+			t.Fatalf("phantom member identity = %+v, want empty fields", member)
+		}
+	}
 	rr := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/set-active-organization",
 		strings.NewReader(`{"org_id":"`+created.Organization.ID+`"}`))

@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `GET /organization-members` (and `ListOrganizationMembers`) returns each
+  Member's `Name` and `Email` alongside the existing `UserID` and `Role`,
+  resolved from the application Store at read time — so frontends can render
+  who a member is instead of their raw ID. The fields are best-effort: a
+  membership referencing a User the Store no longer has renders with empty
+  identity fields, and any other Store read failure fails the request. The
+  endpoint keeps its existing wire keys and its `organizations:member-add`
+  gate, so only owners and admins see member emails.
 - `store/conformance` gains `RunOrganizations` and `RunAdminUsers`: the same
   shared-suite pattern as `Run`, applied to the optional `OrganizationStore`
   and `AdminUserStore` contracts. They pin the semantics the organization and

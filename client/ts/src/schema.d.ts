@@ -1247,6 +1247,8 @@ export interface components {
             sessions: components["schemas"]["SessionInfo"][];
         };
         MemberInfo: {
+            Email: string;
+            Name: string;
             Role: string;
             UserID: string;
         };
