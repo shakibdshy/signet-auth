@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `GET /active-organization` returns `id`, `GET /admin-users` returns `users`,
   and `POST /impersonate` returns `token` and `admin_id` — all previously
   Go-cased. `POST /set-active-organization` now takes `organization_id` (was
-  `org_id`), matching the member endpoints. Clients reading the Go-cased keys
+  `org_id`), matching the member endpoints, and a request without it returns
+  `400 invalid_input` like every other organization endpoint instead of a
+  permission-flavored `403 forbidden`. Clients reading the Go-cased keys
   or sending `org_id` must switch to the lowercase forms.
 
 ### Added

@@ -1415,7 +1415,7 @@ export interface components {
             username: string;
         };
         SetActiveOrganizationInput: {
-            org_id: string;
+            organization_id: string;
         };
         SignInInput: {
             email?: string;

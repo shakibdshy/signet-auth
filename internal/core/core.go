@@ -825,7 +825,7 @@ type ListOrganizationMembersResult struct {
 
 // SetActiveOrganizationInput selects an Active organization.
 type SetActiveOrganizationInput struct {
-	OrgID        string `json:"org_id"`
+	OrgID        string `json:"organization_id"`
 	UserID       string `json:"-"`
 	SessionToken string `json:"-"`
 }

@@ -8906,12 +8906,12 @@
       },
       "SetActiveOrganizationInput": {
         "properties": {
-          "org_id": {
+          "organization_id": {
             "type": "string"
           }
         },
         "required": [
-          "org_id"
+          "organization_id"
         ],
         "type": "object"
       },

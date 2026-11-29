@@ -262,6 +262,9 @@ func (s *Service) SetActiveOrganization(ctx context.Context, orgID, userID, sess
 	if s.deps.Config.OrganizationStore == nil {
 		return core.ErrForbidden
 	}
+	if orgID == "" {
+		return core.ErrMissingOrgID
+	}
 	if err := s.freshErr(ctx, sessionToken); err != nil {
 		return err
 	}
