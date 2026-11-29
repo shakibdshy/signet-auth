@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -78,6 +80,35 @@ func csrfKey() []byte {
 	return key
 }
 
+// passkeyRPID returns the WebAuthn Relying party ID: SIGNET_PASSKEY_RPID when
+// set, otherwise the APP_URL host so same-origin ceremonies work by default.
+func passkeyRPID(appURL string) string {
+	if value := os.Getenv("SIGNET_PASSKEY_RPID"); value != "" {
+		return value
+	}
+	if parsed, err := url.Parse(appURL); err == nil && parsed.Hostname() != "" {
+		return parsed.Hostname()
+	}
+	return "localhost"
+}
+
+// passkeyOrigins returns the allowed ceremony origins: SIGNET_PASSKEY_ORIGINS
+// (comma-separated) when set, otherwise APP_URL.
+func passkeyOrigins(appURL string) []string {
+	if value := os.Getenv("SIGNET_PASSKEY_ORIGINS"); value != "" {
+		origins := make([]string, 0)
+		for _, origin := range strings.Split(value, ",") {
+			if trimmed := strings.TrimSpace(origin); trimmed != "" {
+				origins = append(origins, trimmed)
+			}
+		}
+		if len(origins) > 0 {
+			return origins
+		}
+	}
+	return []string{appURL}
+}
+
 func main() {
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, databaseURL())
@@ -94,6 +125,10 @@ func main() {
 	}
 	orgStore := newOrgStore(pool)
 	if err := orgStore.Migrate(ctx); err != nil {
+		log.Fatal(err)
+	}
+	passkeyStore := newPasskeyStore(pool)
+	if err := passkeyStore.Migrate(ctx); err != nil {
 		log.Fatal(err)
 	}
 
@@ -128,6 +163,28 @@ func main() {
 	cfg.OrganizationStore = orgStore
 	cfg.Authorizer = newAuthorizer()
 	cfg.AuthorizeIn = newAuthorizeIn(orgStore)
+	// Passkeys: signed-in users may register, list and delete their own
+	// credentials. The library gates these endpoints by enabled config, a
+	// fresh Session and session-matches-user — there are no permission
+	// checks — so the Authorizer below plays no role here. The Relying
+	// party ID must be a registrable-domain suffix of the origin the
+	// browser runs the ceremony in, and every ceremony origin must be
+	// allowlisted. Set SIGNET_PASSKEY_RPID and SIGNET_PASSKEY_ORIGINS
+	// (comma-separated) when the frontend runs on another origin, for
+	// example local frontend development:
+	//
+	//	SIGNET_PASSKEY_RPID=localhost
+	//	SIGNET_PASSKEY_ORIGINS=http://localhost:3001
+	//
+	// Without them the Relying party derives from APP_URL, so same-origin
+	// ceremonies work out of the box. One RPID cannot serve frontends on
+	// different registrable domains.
+	cfg.Passkeys = &signet.PasskeysConfig{
+		RPID:          passkeyRPID(appURL(port)),
+		RPDisplayName: "Signet demo",
+		RPOrigins:     passkeyOrigins(appURL(port)),
+		Store:         passkeyStore,
+	}
 	auth, err := signet.New(cfg)
 	if err != nil {
 		log.Fatal(err)

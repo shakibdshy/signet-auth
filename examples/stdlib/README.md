@@ -162,6 +162,33 @@ last five minutes (`Accounts.FreshWindow`): a stale session answers
 `403 session_not_fresh` — sign in again and retry — and a missing `organization_id`
 answers `400 invalid_input`.
 
+## Passkeys
+
+Signed-in users can register, list and delete their own passkeys through
+`POST /auth/passkeys/register-begin`, `POST /auth/passkeys/register-finish`,
+`GET /auth/passkeys` and `POST /auth/passkeys/delete`. The library gates these
+endpoints by enabled configuration, a fresh session and session-matches-user —
+there are **no permission checks**, so the authorizer plays no role. With
+Passkeys unconfigured every endpoint answers `403` for everyone; the example
+therefore wires a `PasskeyStore` (its own `signet_passkey_credentials` table,
+the same bring-your-own-schema model as organizations).
+
+WebAuthn ceremonies run in the browser, so the Relying party must match the
+frontend origin: the **Relying party ID must be a registrable-domain suffix of
+the host the browser sees**, and every ceremony origin must be allowlisted.
+The example derives both from `APP_URL` so same-origin ceremonies work out of
+the box; for a frontend on another origin set:
+
+| Variable | Meaning |
+| --- | --- |
+| `SIGNET_PASSKEY_RPID` | The Relying party ID, e.g. `localhost` for local frontend development |
+| `SIGNET_PASSKEY_ORIGINS` | Comma-separated ceremony origins, e.g. `http://localhost:3001` |
+
+One RPID cannot serve frontends on different registrable domains — pick the
+domain your frontend lives on. Registration requires a fresh session (sign in
+within the last five minutes). Deleting a user removes their passkey
+credentials with it (`ON DELETE CASCADE`).
+
 ## How Signet is wired in
 
 ```go
