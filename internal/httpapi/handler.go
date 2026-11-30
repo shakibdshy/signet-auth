@@ -189,7 +189,7 @@ var Endpoints = []Endpoint{
 	{Name: "oauth/start", Anonymous: true},
 	{Name: "oauth/callback", Anonymous: true},
 	{Name: "csrf-token", Anonymous: true},
-	{Name: "api-keys", Anonymous: true},
+	{Name: "api-keys"},
 	{Name: "verify-api-key", Anonymous: true},
 	{Name: "revoke-api-key"},
 }
