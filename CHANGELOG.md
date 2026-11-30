@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and env-driven Relying party configuration — `SIGNET_PASSKEY_RPID` and
   `SIGNET_PASSKEY_ORIGINS` name the WebAuthn RPID and the allowed ceremony
   origins, falling back to the example's own URL.
+- The stdlib example now wires the Second factor feature end to end: a
+  Postgres `TOTPStore` implementing the reference schema from the Second
+  factor guide, and a 32-byte `TOTPKey` from `TOTP_KEY`. Stored enrollments
+  are only decryptable with the key that encrypted them, so the key must
+  stay stable across boots.
 
 ## [1.0.0-beta.4] - 2026-11-29
 
