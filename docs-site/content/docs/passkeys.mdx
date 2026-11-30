@@ -35,8 +35,8 @@ CREATE TABLE IF NOT EXISTS signet_passkey_credentials (
     aaguid TEXT NOT NULL DEFAULT '',
     sign_count BIGINT NOT NULL DEFAULT 0,
     transports TEXT NOT NULL DEFAULT '',     -- comma-separated, "" when unknown
-    backup_eligible BOOLEAN NOT NULL DEFAULT 0,
-    backup_state BOOLEAN NOT NULL DEFAULT 0,
+    backup_eligible BOOLEAN NOT NULL DEFAULT FALSE,
+    backup_state BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL,
     FOREIGN KEY (user_id) REFERENCES signet_users(id) ON DELETE CASCADE
 );

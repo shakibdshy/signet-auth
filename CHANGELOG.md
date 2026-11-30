@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The stdlib example now wires the passkey feature end to end: a Postgres
+  `PasskeyStore` implementing the reference schema from the Passkeys guide,
+  and env-driven Relying party configuration — `SIGNET_PASSKEY_RPID` and
+  `SIGNET_PASSKEY_ORIGINS` name the WebAuthn RPID and the allowed ceremony
+  origins, falling back to the example's own URL.
+
 ## [1.0.0-beta.4] - 2026-11-29
 
 ### Changed
