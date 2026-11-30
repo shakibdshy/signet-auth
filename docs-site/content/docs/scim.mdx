@@ -96,6 +96,12 @@ Signet's main `Handler()` serves SCIM under your configured `PathPrefix`:
 http.Handle("/auth/", auth.Handler()) // the handler serves /auth/... itself; no StripPrefix
 ```
 
+These endpoints are also part of the [OpenAPI contract](/docs/openapi) under
+`/scim/*`, authenticated with the `scimBearer` scheme, so typed tooling can
+see the provisioning surface alongside the session endpoints. The protocol's
+discovery endpoints (`/Schemas`, `/ResourceTypes`, `/ServiceProviderConfig`)
+are disabled and answer 404.
+
 ## 4. Provision a User from the directory
 
 The directory sends a standard SCIM request:

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -16,6 +17,7 @@ type generatedDoc struct {
 			Properties map[string]json.RawMessage `json:"properties"`
 			Required   []string                   `json:"required"`
 		} `json:"schemas"`
+		SecuritySchemes map[string]json.RawMessage `json:"securitySchemes"`
 	} `json:"components"`
 }
 
@@ -31,8 +33,21 @@ func TestGenerateOpenAPIDocument(t *testing.T) {
 	if doc.OpenAPI != "3.1.0" {
 		t.Errorf("openapi = %q, want 3.1.0", doc.OpenAPI)
 	}
-	if len(doc.Paths) != len(ContractFor().Endpoints) {
-		t.Errorf("paths = %d, want %d", len(doc.Paths), len(ContractFor().Endpoints))
+	// Every contract endpoint gets a path, plus the four static SCIM paths
+	// (users and groups, collection and item) served outside the contract.
+	if len(doc.Paths) != len(ContractFor().Endpoints)+4 {
+		t.Errorf("paths = %d, want %d contract endpoints + 4 SCIM paths",
+			len(doc.Paths), len(ContractFor().Endpoints))
+	}
+	scimUsers, ok := doc.Paths["/scim/Users"]
+	if !ok || len(scimUsers.Get) == 0 || len(scimUsers.Post) == 0 {
+		t.Fatalf("missing GET/POST /scim/Users")
+	}
+	if !strings.Contains(string(scimUsers.Get), `"scimBearer"`) {
+		t.Errorf("SCIM list operation must require the scimBearer scheme")
+	}
+	if _, ok := doc.Components.SecuritySchemes["scimBearer"]; !ok {
+		t.Fatal("missing scimBearer security scheme")
 	}
 	signup, ok := doc.Paths["/signup"]
 	if !ok || len(signup.Post) == 0 {

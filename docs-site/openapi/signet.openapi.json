@@ -4926,6 +4926,598 @@
         }
       }
     },
+    "/scim/Groups": {
+      "get": {
+        "operationId": "scimGroups_list",
+        "summary": "/scim/Groups · list",
+        "description": "List directory Groups.",
+        "parameters": [
+          {
+            "name": "startIndex",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Page size; the server caps results at 100 per page",
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "scimGroups_create",
+        "summary": "/scim/Groups · create",
+        "description": "Create a Group.",
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimGroupInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimGroup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scim/Groups/{id}": {
+      "delete": {
+        "operationId": "scimGroups_delete",
+        "summary": "/scim/Groups/{id} · delete",
+        "description": "Bearer-token authenticated. Served only when Config.SCIM is configured; when it is not, every SCIM request answers 401. Requests and responses use application/scim+json.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "scimGroups_get",
+        "summary": "/scim/Groups/{id}",
+        "description": "Bearer-token authenticated. Served only when Config.SCIM is configured; when it is not, every SCIM request answers 401. Requests and responses use application/scim+json.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimGroup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "scimGroups_patch",
+        "summary": "/scim/Groups/{id} · patch",
+        "description": "Patch a Group. Signet applies replace operations on the members attribute; Group membership projects onto User roles.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimGroup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "scimGroups_replace",
+        "summary": "/scim/Groups/{id} · replace",
+        "description": "Bearer-token authenticated. Served only when Config.SCIM is configured; when it is not, every SCIM request answers 401. Requests and responses use application/scim+json.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimGroupInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimGroup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scim/Users": {
+      "get": {
+        "operationId": "scimUsers_list",
+        "summary": "/scim/Users · list",
+        "description": "List provisioned Users. Filtering is not supported; paging uses startIndex and count.",
+        "parameters": [
+          {
+            "name": "startIndex",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Page size; the server caps results at 100 per page",
+              "type": "integer"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "scimUsers_create",
+        "summary": "/scim/Users · create",
+        "description": "Provision a User: creates the account with a verified email. The email arrives from emails[0].value or userName.",
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimUserInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scim/Users/{id}": {
+      "delete": {
+        "operationId": "scimUsers_delete",
+        "summary": "/scim/Users/{id} · delete",
+        "description": "Bearer-token authenticated. Served only when Config.SCIM is configured; when it is not, every SCIM request answers 401. Requests and responses use application/scim+json.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "scimUsers_get",
+        "summary": "/scim/Users/{id}",
+        "description": "Bearer-token authenticated. Served only when Config.SCIM is configured; when it is not, every SCIM request answers 401. Requests and responses use application/scim+json.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "scimUsers_patch",
+        "summary": "/scim/Users/{id} · patch",
+        "description": "Patch a User. Signet applies replace operations on the active attribute (deactivate = ban).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimPatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "scimUsers_replace",
+        "summary": "/scim/Users/{id} · replace",
+        "description": "Bearer-token authenticated. Served only when Config.SCIM is configured; when it is not, every SCIM request answers 401. Requests and responses use application/scim+json.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "scimBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/scim+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScimUserInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or SCIM not configured"
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/scim+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScimError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/send-magic-link": {
       "post": {
         "operationId": "send-magic-link_post",
@@ -8770,6 +9362,289 @@
         ],
         "type": "object"
       },
+      "ScimError": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "schemas": {
+            "description": "SCIM schema URIs of this resource",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "status"
+        ],
+        "type": "object"
+      },
+      "ScimGroup": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "externalId": {
+            "description": "The directory's identifier for this Group",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "members": {
+            "description": "Member User references; membership projects onto roles",
+            "items": {
+              "properties": {
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ScimMeta"
+          },
+          "schemas": {
+            "description": "SCIM schema URIs of this resource",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "schemas",
+          "id",
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "ScimGroupInput": {
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "properties": {
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "ScimListResponse": {
+        "properties": {
+          "Resources": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ScimUser"
+                },
+                {
+                  "$ref": "#/components/schemas/ScimGroup"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "itemsPerPage": {
+            "type": "integer"
+          },
+          "schemas": {
+            "description": "SCIM schema URIs of this resource",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "startIndex": {
+            "type": "integer"
+          },
+          "totalResults": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalResults",
+          "startIndex",
+          "itemsPerPage",
+          "Resources"
+        ],
+        "type": "object"
+      },
+      "ScimMeta": {
+        "properties": {
+          "created": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastModified": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ScimPatchRequest": {
+        "properties": {
+          "Operations": {
+            "items": {
+              "properties": {
+                "op": {
+                  "enum": [
+                    "add",
+                    "replace",
+                    "remove"
+                  ],
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "value": {
+                  "description": "The new value; shape depends on op and path"
+                }
+              },
+              "required": [
+                "op"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "schemas": {
+            "description": "SCIM schema URIs of this resource",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "Operations"
+        ],
+        "type": "object"
+      },
+      "ScimUser": {
+        "properties": {
+          "active": {
+            "description": "false once the User is banned",
+            "type": "boolean"
+          },
+          "emails": {
+            "items": {
+              "properties": {
+                "primary": {
+                  "type": "boolean"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "externalId": {
+            "description": "The directory's identifier for this User",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ScimMeta"
+          },
+          "schemas": {
+            "description": "SCIM schema URIs of this resource",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userName": {
+            "description": "The provisioned User's email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schemas",
+          "id",
+          "userName",
+          "active"
+        ],
+        "type": "object"
+      },
+      "ScimUserInput": {
+        "properties": {
+          "active": {
+            "description": "false provisions the User banned",
+            "type": "boolean"
+          },
+          "emails": {
+            "items": {
+              "properties": {
+                "primary": {
+                  "type": "boolean"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "externalId": {
+            "type": "string"
+          },
+          "userName": {
+            "description": "The User's email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "userName"
+        ],
+        "type": "object"
+      },
       "SendEmailOTPInput": {
         "properties": {
           "email": {
@@ -9216,6 +10091,11 @@
         "in": "header",
         "name": "X-CSRF-Token",
         "type": "apiKey"
+      },
+      "scimBearer": {
+        "description": "SCIM provisioning bearer token — Authorization: Bearer \u003cConfig.SCIM.Token\u003e",
+        "scheme": "bearer",
+        "type": "http"
       },
       "sessionCookie": {
         "in": "cookie",
