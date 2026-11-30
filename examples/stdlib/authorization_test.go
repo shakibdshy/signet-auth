@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/shakibdshy/signet-auth"
+	"github.com/shakibdshy/signet-auth/internal/testutil"
 )
 
 // exampleOrgStore is a test-only in-memory OrganizationStore with the same
@@ -55,7 +57,7 @@ func (s *exampleOrgStore) Members(context.Context, string) ([]*signet.MemberInfo
 }
 
 func TestNewAuthorizerGrantsOnlyOrgCreate(t *testing.T) {
-	a := newAuthorizer()
+	a := newAuthorizer("", nil)
 	if !a.Authorize(context.Background(), "u1", "organizations", "create") {
 		t.Fatal("user role must grant organizations:create")
 	}
@@ -69,6 +71,30 @@ func TestNewAuthorizerGrantsOnlyOrgCreate(t *testing.T) {
 	}
 	if roles := a.Roles(context.Background(), "u1"); len(roles) != 1 || roles[0] != "user" {
 		t.Fatalf("roles = %v; want [user]", roles)
+	}
+}
+
+func TestNewAuthorizerGrantsAdminByEmail(t *testing.T) {
+	users := testutil.NewStore()
+	ctx := context.Background()
+	now := time.Now()
+	for _, user := range []*signet.User{
+		{ID: "admin-1", Email: "admin@example.com", CreatedAt: now, UpdatedAt: now},
+		{ID: "plain-1", Email: "plain@example.com", CreatedAt: now, UpdatedAt: now},
+	} {
+		if err := users.CreateUser(ctx, user); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := newAuthorizer("admin@example.com", users)
+	if roles := a.Roles(ctx, "admin-1"); len(roles) != 2 {
+		t.Fatalf("demo admin roles = %v; want [user admin]", roles)
+	}
+	if !a.Authorize(ctx, "admin-1", "users", "ban") {
+		t.Fatal("demo admin must grant users:ban")
+	}
+	if a.Authorize(ctx, "plain-1", "users", "ban") {
+		t.Fatal("other users must stay deny-by-default")
 	}
 }
 
