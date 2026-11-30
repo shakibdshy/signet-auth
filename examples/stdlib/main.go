@@ -149,6 +149,7 @@ func main() {
 	if err := orgStore.Migrate(ctx); err != nil {
 		log.Fatal(err)
 	}
+	adminStore := newAdminUserStore(pool)
 	passkeyStore := newPasskeyStore(pool)
 	if err := passkeyStore.Migrate(ctx); err != nil {
 		log.Fatal(err)
@@ -187,7 +188,13 @@ func main() {
 	// become its owner; owners/admins manage membership. All other permissions
 	// stay ungranted, so admin/system routes remain deny-by-default.
 	cfg.OrganizationStore = orgStore
-	cfg.Authorizer = newAuthorizer()
+	// Admin management: the one-method AdminUserStore enables user listing,
+	// and SIGNET_ADMIN_EMAIL — when set — grants the admin role to that
+	// User, unlocking the guarded admin-users and impersonation endpoints
+	// for them. Leave it unset and the endpoints stay 403 for everyone.
+	demoAdminEmail := os.Getenv("SIGNET_ADMIN_EMAIL")
+	cfg.AdminUserStore = adminStore
+	cfg.Authorizer = newAuthorizer(demoAdminEmail, store)
 	cfg.AuthorizeIn = newAuthorizeIn(orgStore)
 	// Passkeys: signed-in users may register, list and delete their own
 	// credentials. The library gates these endpoints by enabled config, a

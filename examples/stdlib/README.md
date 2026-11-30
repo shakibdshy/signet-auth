@@ -33,6 +33,7 @@ the latter creates the example's organization and membership tables.
 | `APP_URL` | public origin used in verification and reset links | `http://localhost:PORT` |
 | `CSRF_KEY` | persistent base64 CSRF key, `openssl rand -base64 32` | random per boot (development only) |
 | `DEMO_MODE` | `true` captures email in a demo inbox instead of a mail provider | off (console mailer) |
+| `SIGNET_ADMIN_EMAIL` | email of the User who receives the demo `admin` role, unlocking the admin-management endpoints | unset (admin routes 403 for everyone) |
 
 ### Demo inbox
 
@@ -212,6 +213,24 @@ deployment (`openssl rand -base64 32`):
 | Variable | Meaning |
 | --- | --- |
 | `TOTP_KEY` | Persistent base64 key encrypting TOTP secrets at rest; regenerating it makes existing enrollments undecryptable |
+
+## Admin management
+
+The guarded admin endpoints — user listing, ban/unban, role changes,
+impersonation — stay `403 forbidden` for everyone until two things are
+wired: the one-method `AdminUserStore` that lists the user population
+(`GET /auth/admin-users`), and an `Authorizer` that grants the `users:*`
+and `sessions:*` permissions to somebody. Signet never stores roles
+itself; the example's authorizer resolves them on every check and adds
+the `admin` role to the User whose email matches `SIGNET_ADMIN_EMAIL`.
+Leave the variable unset and the endpoints stay deny-by-default.
+
+Setting `SIGNET_ADMIN_EMAIL` also demonstrates the freshness gate: the
+admin endpoints additionally require a session started within
+`Accounts.FreshWindow` (five minutes here), answering
+`403 session_not_fresh` otherwise. Granting `users:set-role` (the role
+endpoint) additionally requires wiring `Config.RoleWriter`; the example
+leaves it out on purpose.
 
 ## How Signet is wired in
 
