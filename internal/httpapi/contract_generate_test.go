@@ -33,10 +33,11 @@ func TestGenerateOpenAPIDocument(t *testing.T) {
 	if doc.OpenAPI != "3.1.0" {
 		t.Errorf("openapi = %q, want 3.1.0", doc.OpenAPI)
 	}
-	// Every contract endpoint gets a path, plus the four static SCIM paths
-	// (users and groups, collection and item) served outside the contract.
-	if len(doc.Paths) != len(ContractFor().Endpoints)+4 {
-		t.Errorf("paths = %d, want %d contract endpoints + 4 SCIM paths",
+	// Every contract endpoint gets a path, plus the two static SCIM
+	// collection paths (users and groups) served outside the contract; the
+	// per-resource item paths stay documented in the SCIM guide.
+	if len(doc.Paths) != len(ContractFor().Endpoints)+2 {
+		t.Errorf("paths = %d, want %d contract endpoints + 2 SCIM collection paths",
 			len(doc.Paths), len(ContractFor().Endpoints))
 	}
 	scimUsers, ok := doc.Paths["/scim/Users"]

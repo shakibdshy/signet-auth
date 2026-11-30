@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   factor guide, and a 32-byte `TOTPKey` from `TOTP_KEY`. Stored enrollments
   are only decryptable with the key that encrypted them, so the key must
   stay stable across boots.
+- The generated OpenAPI contract (and the typed TypeScript client) now
+  publishes the SCIM provisioning surface: `GET`/`POST /scim/Users` and
+  `GET`/`POST /scim/Groups` under the `scimBearer` security scheme, with
+  SCIM resource schemas for what Signet's User and Group projections
+  carry. The per-resource operations on `/scim/Users/{id}` and
+  `/scim/Groups/{id}` remain documented in the SCIM guide only.
 
 ## [1.0.0-beta.4] - 2026-11-29
 
