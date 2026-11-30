@@ -169,9 +169,20 @@ func TestAPIKeyHTTPEndpoints(t *testing.T) {
 	store := newFakeAPIKeyStore()
 	authorizer := &fakeAuthorizer{allowed: map[string]bool{"api-keys:create": true, "api-keys:revoke": true}}
 	client, session := apiKeyClient(t, store, authorizer)
+	sessionCookie := &http.Cookie{Name: "__Host-signet_session", Value: session, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}
+	// Creation is session-authenticated, so it is CSRF-guarded like every
+	// other state-changing endpoint: a session cookie without a token — the
+	// cross-site forgery shape — is rejected.
+	forged := httptest.NewRecorder()
+	forgedReq := httptest.NewRequest(http.MethodPost, "/api-keys", strings.NewReader(`{"name":"ci"}`))
+	forgedReq.AddCookie(sessionCookie)
+	client.Handler().ServeHTTP(forged, forgedReq)
+	if forged.Code != http.StatusForbidden || !strings.Contains(forged.Body.String(), `"csrf"`) {
+		t.Fatalf("no-token status = %d body = %s; want 403 csrf", forged.Code, forged.Body.String())
+	}
 	rr := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api-keys", strings.NewReader(`{"name":"ci"}`))
-	req.AddCookie(&http.Cookie{Name: "__Host-signet_session", Value: session, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+	req.AddCookie(sessionCookie)
 	csrfToken, csrfCookie := issueCSRFToken(t, client)
 	req.AddCookie(csrfCookie)
 	req.Header.Set("X-CSRF-Token", csrfToken)
