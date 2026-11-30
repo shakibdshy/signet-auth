@@ -1061,7 +1061,7 @@ func (h *Handler) handlePasskeyRegisterFinish(w http.ResponseWriter, r *http.Req
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
-	user, ok := h.api.Authenticate(w, r, true)
+	_, ok := h.api.Authenticate(w, r, true)
 	if !ok {
 		return
 	}
@@ -1075,7 +1075,6 @@ func (h *Handler) handlePasskeyRegisterFinish(w http.ResponseWriter, r *http.Req
 		writeAuthError(w, err)
 		return
 	}
-	_ = user
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -1404,7 +1403,7 @@ func (h *Handler) handleSSOCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleSSOConnections(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.api.Authenticate(w, r, true)
+	_, ok := h.api.Authenticate(w, r, true)
 	if !ok {
 		return
 	}
@@ -1434,7 +1433,6 @@ func (h *Handler) handleSSOConnections(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
 	}
-	_ = user
 }
 
 func (h *Handler) handleSSODelete(w http.ResponseWriter, r *http.Request) {

@@ -28,15 +28,13 @@ CREATE TABLE IF NOT EXISTS signet_totp_states (
     user_id TEXT PRIMARY KEY,       -- one enrollment per User
     secret TEXT NOT NULL,           -- encrypted with TOTPKey before it reaches you
     backup_codes TEXT NOT NULL,     -- the ten digests, serialized however you choose
-    verified BOOLEAN NOT NULL DEFAULT 0,
+    verified BOOLEAN NOT NULL DEFAULT FALSE,
     FOREIGN KEY (user_id) REFERENCES signet_users(id) ON DELETE CASCADE
 );
 ```
 
 For SQLite: `BOOLEAN` → `INTEGER` and `TEXT` timestamps stay `TEXT`, as in the bundled adapters.
 A missing row means "not enrolled"; delete it when the User disables Second factor.
-
-## Enrollment
 
 ## Enrollment
 
