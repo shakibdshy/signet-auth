@@ -43,6 +43,12 @@ All six roadmap phases are shipped. The items below are known limitations and ca
 
 - Sign-up writes the User and its credential Account in two Store calls; there is no
   transaction across them. A best-effort delete removes the User if the second call fails.
+- There is no account lockout and no failed-attempt counter: per-endpoint rate limiting
+  is the only brake on password guessing, so supply a real `RateLimiter` in production
+  (the boolean in-memory limiter is for development only).
+- Signet sends no CORS headers and issues `SameSite=Lax` cookies by design: a browser
+  frontend must be served from the same origin as the API, or reach it through a reverse
+  proxy on that origin. A cross-origin frontend cannot call the API directly.
 - Rate limits use a boolean `RateLimiter` interface with per-endpoint rules and opt-in
   trusted-proxy keys; an optional window-aware limiter adapter is also supported.
   JWKS publication is opt-in and asymmetric-only; key rings and redirect patterns are opt-in.
@@ -51,8 +57,8 @@ All six roadmap phases are shipped. The items below are known limitations and ca
 ### Not planned
 
 i18n and anomaly detection are explicitly out of scope. Features Signet does not have: phone OTP,
-anonymous sessions, MCP, CIMD and DPoP. Captcha and compromised-password checks are shipped as
-opt-in defensive controls. These are records of current scope, not promises of delivery.
+anonymous sessions, webhooks, MCP, CIMD and DPoP. Captcha and compromised-password checks are
+shipped as opt-in defensive controls. These are records of current scope, not promises of delivery.
 
 The glossary terms email change, account deletion, fresh Session and trusted proxy describe
 shipped capabilities; newer terms such as Session cache, Key ring and Redirect pattern describe
