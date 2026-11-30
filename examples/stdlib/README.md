@@ -189,6 +189,30 @@ domain your frontend lives on. Registration requires a fresh session (sign in
 within the last five minutes). Deleting a user removes their passkey
 credentials with it (`ON DELETE CASCADE`).
 
+## Second factor (TOTP)
+
+Setting `TOTPStore` and the 32-byte `TOTPKey` enables the Second factor
+endpoints. The flow: `POST /auth/enable-two-factor` (password-gated, fresh
+session) answers a `totp_uri` for authenticator apps and ten backup codes;
+the enrollment stays pending until the first successful code; after that,
+sign-in returns a `two_factor_challenge` instead of a session, and
+`POST /auth/verify-two-factor` completes it with a TOTP code or a backup
+code. `POST /auth/disable-two-factor` removes the enrollment.
+
+The store never sees usable credentials: secrets arrive already encrypted
+with `TOTPKey`, and backup codes arrive as digests. The example persists
+them in its own `signet_totp_states` table — one row per user, same
+bring-your-own-schema model as the passkey store, `ON DELETE CASCADE` so
+deleting a user removes their enrollment.
+
+Because stored enrollments can only be decrypted with the key that
+encrypted them, **`TOTP_KEY` must stay stable across boots** in any real
+deployment (`openssl rand -base64 32`):
+
+| Variable | Meaning |
+| --- | --- |
+| `TOTP_KEY` | Persistent base64 key encrypting TOTP secrets at rest; regenerating it makes existing enrollments undecryptable |
+
 ## How Signet is wired in
 
 ```go

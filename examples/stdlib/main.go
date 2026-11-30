@@ -80,6 +80,28 @@ func csrfKey() []byte {
 	return key
 }
 
+// totpKey returns the 32-byte key that encrypts TOTP secrets before they
+// reach the store. Set TOTP_KEY to a persistent base64 key
+// (`openssl rand -base64 32`) — this key MUST stay stable in any real
+// deployment, because stored enrollments can only be decrypted with the key
+// that encrypted them; a regenerated key makes every existing enrollment
+// undecryptable. Without it a random key is generated per boot, which keeps
+// Second factor working within a single development run only.
+func totpKey() []byte {
+	if value := os.Getenv("TOTP_KEY"); value != "" {
+		key, err := base64.StdEncoding.DecodeString(value)
+		if err != nil || len(key) != 32 {
+			log.Fatal("TOTP_KEY must be base64 and decode to exactly 32 bytes")
+		}
+		return key
+	}
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		log.Fatal(err)
+	}
+	return key
+}
+
 // passkeyRPID returns the WebAuthn Relying party ID: SIGNET_PASSKEY_RPID when
 // set, otherwise the APP_URL host so same-origin ceremonies work by default.
 func passkeyRPID(appURL string) string {
@@ -129,6 +151,10 @@ func main() {
 	}
 	passkeyStore := newPasskeyStore(pool)
 	if err := passkeyStore.Migrate(ctx); err != nil {
+		log.Fatal(err)
+	}
+	totpStore := newTOTPStore(pool)
+	if err := totpStore.Migrate(ctx); err != nil {
 		log.Fatal(err)
 	}
 
@@ -185,6 +211,13 @@ func main() {
 		RPOrigins:     passkeyOrigins(appURL(port)),
 		Store:         passkeyStore,
 	}
+	// Second factor: TOTP enrolment with backup codes. Setting TOTPStore and
+	// the 32-byte TOTPKey enables the enable/verify/disable and backup-code
+	// endpoints; sign-in then issues a Two-factor challenge when the User has
+	// a Verified enrollment. The store never sees plaintext secrets — they
+	// arrive encrypted with TOTPKey — so keep TOTP_KEY stable across boots.
+	cfg.TOTPStore = totpStore
+	cfg.TOTPKey = totpKey()
 	auth, err := signet.New(cfg)
 	if err != nil {
 		log.Fatal(err)

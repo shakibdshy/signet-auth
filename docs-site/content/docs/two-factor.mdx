@@ -34,7 +34,10 @@ CREATE TABLE IF NOT EXISTS signet_totp_states (
 ```
 
 For SQLite: `BOOLEAN` → `INTEGER` and `TEXT` timestamps stay `TEXT`, as in the bundled adapters.
-A missing row means "not enrolled"; delete it when the User disables Second factor.
+A missing row means "not enrolled"; delete it when the User disables Second factor. The
+[stdlib example](https://github.com/shakibdshy/signet-auth/tree/main/examples/stdlib) implements
+this schema as a worked `TOTPStore` (`examples/stdlib/totpstore.go`) and wires the endpoints end
+to end.
 
 ## Enrollment
 
