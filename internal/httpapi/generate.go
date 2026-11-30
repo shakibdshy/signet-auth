@@ -326,13 +326,15 @@ func Generate(contract Contract) ([]byte, error) {
 // scimPaths describes the opt-in SCIM 2.0 provisioning surface served under
 // {prefix}/scim. These routes bypass the reflective contract — they are a
 // bearer-token protocol server, not session-cookie endpoints — so they are
-// specified statically, mirroring what internal/scim serves: full CRUD plus
-// PATCH on /Users and /Groups, RFC 7644 paging, and no filter support. The
-// discovery endpoints (/Schemas, /ResourceTypes, /ServiceProviderConfig) are
+// specified statically: the /Users and /Groups collection endpoints with RFC
+// 7644 paging and no filter support. The per-resource operations (GET, PUT,
+// PATCH and DELETE on /scim/Users/{id} and /scim/Groups/{id}) are served but
+// not published here: parameterized reference pages break the docs
+// deployment, so they stay documented in the SCIM guide. The discovery
+// endpoints (/Schemas, /ResourceTypes, /ServiceProviderConfig) are
 // deliberately disabled and answer 404.
 func scimPaths() map[string]map[string]oasOp {
 	bearer := []map[string][]string{{"scimBearer": {}}}
-	idParam := oasParameter{Name: "id", In: "path", Required: true, Schema: map[string]any{"type": "string"}}
 	pageParams := []oasParameter{
 		{Name: "startIndex", In: "query", Required: false, Schema: map[string]any{"type": "integer"}},
 		{Name: "count", In: "query", Required: false, Schema: map[string]any{"type": "integer",
@@ -343,16 +345,6 @@ func scimPaths() map[string]map[string]oasOp {
 			"application/scim+json": {Schema: scimRef("ScimListResponse")}},
 		},
 		"401": scimUnauthorized(),
-		"404": scimNotFound(),
-	}
-	item := func(schema string) map[string]oasResponse {
-		return map[string]oasResponse{
-			"200": {Description: "Success", Content: map[string]oasMedia{
-				"application/scim+json": {Schema: scimRef(schema)}},
-			},
-			"401": scimUnauthorized(),
-			"404": scimNotFound(),
-		}
 	}
 	create := func(schema string) map[string]oasResponse {
 		return map[string]oasResponse{
@@ -360,55 +352,33 @@ func scimPaths() map[string]map[string]oasOp {
 				"application/scim+json": {Schema: scimRef(schema)}},
 			},
 			"401": scimUnauthorized(),
-			"404": scimNotFound(),
 		}
-	}
-	remove := map[string]oasResponse{
-		"204": {Description: "Deleted"},
-		"401": scimUnauthorized(),
-		"404": scimNotFound(),
 	}
 	body := func(schema string) *oasRequestBody {
 		return &oasRequestBody{Required: true, Content: map[string]oasMedia{
 			"application/scim+json": {Schema: scimRef(schema)}},
 		}
 	}
-	patchBody := func() *oasRequestBody { return body("ScimPatchRequest") }
 	op := func(id, summary, description string, responses map[string]oasResponse, req *oasRequestBody, params ...oasParameter) oasOp {
 		return oasOp{
 			OperationID: id, Summary: summary, Description: description,
 			Parameters: params, Security: bearer, RequestBody: req, Responses: responses,
 		}
 	}
-	authNote := "Bearer-token authenticated. Served only when Config.SCIM is configured; when it is not, every SCIM request answers 401. Requests and responses use application/scim+json."
 	return map[string]map[string]oasOp{
 		"/scim/Users": {
 			"get": op("scimUsers_list", "/scim/Users · list",
-				"List provisioned Users. Filtering is not supported; paging uses startIndex and count.",
+				"Bearer-token authenticated. List provisioned Users; filtering is not supported, paging uses startIndex and count.",
 				list, nil, pageParams...),
 			"post": op("scimUsers_create", "/scim/Users · create",
-				"Provision a User: creates the account with a verified email. "+
+				"Bearer-token authenticated. Provision a User: creates the account with a verified email. "+
 					"The email arrives from emails[0].value or userName.", create("ScimUser"), body("ScimUserInput")),
 		},
-		"/scim/Users/{id}": {
-			"get": op("scimUsers_get", "/scim/Users/{id}", authNote, item("ScimUser"), nil, idParam),
-			"put": op("scimUsers_replace", "/scim/Users/{id} · replace", authNote, item("ScimUser"), body("ScimUserInput"), idParam),
-			"patch": op("scimUsers_patch", "/scim/Users/{id} · patch",
-				"Patch a User. Signet applies replace operations on the active attribute (deactivate = ban).",
-				item("ScimUser"), patchBody(), idParam),
-			"delete": op("scimUsers_delete", "/scim/Users/{id} · delete", authNote, remove, nil, idParam),
-		},
 		"/scim/Groups": {
-			"get":  op("scimGroups_list", "/scim/Groups · list", "List directory Groups.", list, nil, pageParams...),
-			"post": op("scimGroups_create", "/scim/Groups · create", "Create a Group.", create("ScimGroup"), body("ScimGroupInput")),
-		},
-		"/scim/Groups/{id}": {
-			"get": op("scimGroups_get", "/scim/Groups/{id}", authNote, item("ScimGroup"), nil, idParam),
-			"put": op("scimGroups_replace", "/scim/Groups/{id} · replace", authNote, item("ScimGroup"), body("ScimGroupInput"), idParam),
-			"patch": op("scimGroups_patch", "/scim/Groups/{id} · patch",
-				"Patch a Group. Signet applies replace operations on the members attribute; "+
-					"Group membership projects onto User roles.", item("ScimGroup"), patchBody(), idParam),
-			"delete": op("scimGroups_delete", "/scim/Groups/{id} · delete", authNote, remove, nil, idParam),
+			"get": op("scimGroups_list", "/scim/Groups · list",
+				"Bearer-token authenticated. List directory Groups.", list, nil, pageParams...),
+			"post": op("scimGroups_create", "/scim/Groups · create",
+				"Bearer-token authenticated. Create a Group.", create("ScimGroup"), body("ScimGroupInput")),
 		},
 	}
 }
@@ -490,21 +460,6 @@ func (g *generator) scimComponents() {
 			}},
 		},
 	}
-	g.components["ScimPatchRequest"] = map[string]any{
-		"type":     "object",
-		"required": []string{"Operations"},
-		"properties": map[string]any{
-			"schemas": scimSchemas(),
-			"Operations": map[string]any{"type": "array", "items": map[string]any{
-				"type": "object", "required": []string{"op"},
-				"properties": map[string]any{
-					"op":    map[string]any{"type": "string", "enum": []string{"add", "replace", "remove"}},
-					"path":  map[string]any{"type": "string"},
-					"value": map[string]any{"description": "The new value; shape depends on op and path"},
-				},
-			}},
-		},
-	}
 	g.components["ScimListResponse"] = map[string]any{
 		"type":     "object",
 		"required": []string{"totalResults", "startIndex", "itemsPerPage", "Resources"},
@@ -516,15 +471,6 @@ func (g *generator) scimComponents() {
 			"Resources": map[string]any{"type": "array", "items": map[string]any{
 				"oneOf": []any{scimRef("ScimUser"), scimRef("ScimGroup")},
 			}},
-		},
-	}
-	g.components["ScimError"] = map[string]any{
-		"type":     "object",
-		"required": []string{"detail", "status"},
-		"properties": map[string]any{
-			"schemas": scimSchemas(),
-			"detail":  map[string]any{"type": "string"},
-			"status":  map[string]any{"type": "string"},
 		},
 	}
 }
@@ -540,12 +486,6 @@ func scimRef(schema string) map[string]any {
 
 func scimUnauthorized() oasResponse {
 	return oasResponse{Description: "Missing or invalid bearer token, or SCIM not configured"}
-}
-
-func scimNotFound() oasResponse {
-	return oasResponse{Description: "Resource not found", Content: map[string]oasMedia{
-		"application/scim+json": {Schema: scimRef("ScimError")}},
-	}
 }
 
 func statusText(status string) string {
