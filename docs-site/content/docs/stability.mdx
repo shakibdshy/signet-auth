@@ -8,16 +8,16 @@ changes bump the major version, backwards-compatible additions bump the minor ve
 bump the patch version. This page states what the `v1` line treats as its public contract,
 what it explicitly does not, and how a deprecation is announced before anything is removed.
 
-The `1.0.0-beta.*` line carried no stability commitment — the wire-key renames of beta.3 and
-beta.4 were the breaking batch that produced the contract described below. From `v1.0.0` on,
-the guarantees on this page apply.
+The `1.0.0-beta.*` line carried no stability commitment; the beta.3 and beta.4 wire-key renames
+are the final breaking changes. From `v1.0.0` on, the guarantees on this page apply.
 
 ## What v1 guarantees
 
 **The Go API.** The exported surface of the root `signet` package — `signet.New`, the config
-structs, the sentinel errors, the store and mailer contracts. Code that compiles against a
-`v1.x.y` release of the root package keeps compiling, unchanged, against every later `v1.x`
-release. Additions (new optional config fields, new methods) arrive in minor releases.
+structs, the sentinel errors, the store and mailer contracts (their behavioral guarantees are
+stated under **The store contracts** below). Code that compiles against a `v1.x.y` release of
+the root package keeps compiling, unchanged, against every later `v1.x` release. Additions
+(new optional config fields, new methods) arrive in minor releases.
 
 **The HTTP wire contract.** The endpoints, request and response keys, status codes and error
 codes published in the OpenAPI contract. Every wire key is snake_case as of beta.4; the casing
@@ -25,13 +25,14 @@ and the key names are frozen for the v1 line. An endpoint documented in the cont
 the documented status for the documented reason — error *codes* (`invalid_input`,
 `session_not_fresh`, …) are stable; error message prose is not.
 
-**The generated artifacts.** `openapi/signet.openapi.json`, the TypeScript client
+**The generated artifacts.** `openapi/signet.openapi.json` and the generated TypeScript schema
+the client package is built on are produced from the handler-facing contract, and
+`make generate-check` fails CI on any drift between the contract and the generated output.
+The client packages
 [`@shakibdshy/signet-auth-client`](https://www.npmjs.com/package/@shakibdshy/signet-auth-client)
-and the React package
-[`@shakibdshy/signet-auth-react`](https://www.npmjs.com/package/@shakibdshy/signet-auth-react)
-are generated from the same contract and versioned in lockstep — a Go release `v1.x.y` ships
-client packages at the same version, tagged `client-v1.x.y`. `make generate-check` fails CI on
-any drift between the handler-facing contract and the generated artifacts.
+and [`@shakibdshy/signet-auth-react`](https://www.npmjs.com/package/@shakibdshy/signet-auth-react)
+are versioned in lockstep with the Go module: a Go release `v1.x.y` ships both packages at the
+same version, tagged `client-v1.x.y`.
 
 **The store contracts.** The `Store`, `OrganizationStore`, `AdminUserStore`, `PasskeyStore` and
 `TOTPStore` interfaces, and the semantics the conformance suites in `store/conformance` pin
@@ -40,17 +41,19 @@ the rest). If your store passes the suites for a `v1.x` release it keeps passing
 later `v1.x` release.
 
 **Configuration.** Config fields that exist in `v1.x` keep their meaning and their defaults
-through the whole `v1.x` line. New fields arrive with working zero-value or explicit defaults,
+through the whole `v1.x` line, with the single exception stated at the end of this page
+(security tightening). New fields arrive with working zero-value or explicit defaults,
 so upgrading a minor version never requires config edits.
 
 ## What v1 does not guarantee
 
 - **Everything under `internal/`.** The root package is a façade; the packages behind it are
   private by design and can be restructured in any release, including patch releases.
-- **Error message prose and log formats.** Codes are stable; the human-readable `message`
-  strings and the shape of structured log output are not part of the contract.
-- **Undocumented surfaces.** Handlers reachable but absent from the OpenAPI contract and the
-  docs (opt-in helpers like the JWKS handler) are provided as-is until they are documented.
+- **Error message prose and log formats.** Error codes are the stable half of the wire
+  contract (above); the human-readable `message` strings and the shape of structured log
+  output are not part of the contract.
+- **Undocumented surfaces.** Handlers reachable but absent from the OpenAPI contract
+  (opt-in helpers like the JWKS handler) are provided as-is until they are documented.
 - **Documentation prose.** Guides, examples and the docs site are corrected freely; only the
   contract artifacts above are versioned guarantees.
 - **The Go version floor.** `go.mod` may require a newer Go toolchain in a minor release; it
@@ -61,7 +64,9 @@ so upgrading a minor version never requires config edits.
 1. A minor release marks the deprecated item in a `Deprecated` section of
    [CHANGELOG.md](https://github.com/shakibdshy/signet-auth/blob/main/CHANGELOG.md), names the
    replacement, and updates the docs and the generated contract.
-2. The deprecated item keeps working for at least one full minor release.
+2. The deprecated item keeps working for at least one full minor release after the
+   announcement: an item deprecated in `v1.N` keeps working through `v1.N+1` at minimum,
+   so the window is never zero even when the deprecation lands close to a major.
 3. Removal happens in the next major version — never in a minor or patch.
 
 Security tightening is the one exception: a release may refuse a configuration that is
