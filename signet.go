@@ -38,7 +38,7 @@ func NewOrgAuthorizeIn(store OrganizationStore, managerRoles ...string) Authoriz
 }
 
 // Version is the current Signet version. It changes with every release tag.
-const Version = "1.0.0-beta.4"
+const Version = "1.0.0-rc.1"
 
 // Clock supplies the current time so time-dependent behaviour can be tested
 // without waiting.
