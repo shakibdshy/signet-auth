@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SCIM resource schemas for what Signet's User and Group projections
   carry. The per-resource operations on `/scim/Users/{id}` and
   `/scim/Groups/{id}` remain documented in the SCIM guide only.
+- A new Versioning and stability page states what the v1 line guarantees
+  (the root Go API, the snake_case wire contract, the generated artifacts,
+  the store contracts, configuration fields), what it does not, and how
+  deprecations are announced. See the docs site's Reference section.
 
 ### Changed
 
@@ -36,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   semantics, and `ListOrganizationMembers` now resolves member identity in
   one round-trip instead of one Store call per member. This is the final
   extension of the Store contract before the v1 freeze.
+- The bundled SQLite adapter's engine dependency `modernc.org/sqlite` moved
+  from 1.62.0 to 1.64.0.
 
 ### Fixed
 

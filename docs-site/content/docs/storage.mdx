@@ -13,8 +13,9 @@ into `Store`:
 | SessionStore | Manage Sessions and their digests. |
 | TokenStore | Create, look up and atomically consume single-use Tokens. |
 
-Lookup misses return `ErrNotFound`. Implementing the four contracts is enough to plug in a
-custom schema; see `docs/custom-schema.md` in the repository.
+Single-record lookup misses return `ErrNotFound`; the batch `UsersByIDs` lookup omits absent
+IDs instead. Implementing the four contracts is enough to plug in a custom schema; see
+`docs/custom-schema.md` in the repository.
 
 ## Bundled adapters
 
