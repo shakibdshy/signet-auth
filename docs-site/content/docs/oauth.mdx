@@ -30,6 +30,15 @@ The sealed state contains the provider, redirect, verifier, nonce and expiry, is
 with AES-GCM using `StateKey`, and expires after 10 minutes. It is stored as a single-use
 Token digest and consumed on callback.
 
+Failures answer as a JSON error body at the callback URL — an expired state, a provider
+error or an account conflict surface there instead of a redirect. When the provider identity
+carries an unverified email, the callback still redirects to the allowlisted target and
+appends `?link_token=...` for explicit linking through `LinkOAuthAccount`.
+
+Signet issues `SameSite=Lax` cookies and no CORS headers: keep the browser app and the API on
+one origin, or put a reverse proxy on a single origin in front of both. See
+[Security](/docs/security).
+
 Signet requires PKCE, encrypts and expires the state, and only auto-links a
 provider identity when its email is verified. An unverified identity yields a
 one-time link token for explicit account linking via `LinkOAuthAccount`.
