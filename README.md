@@ -6,7 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Status:** `v1.0.0-beta.4` (pre-1.0). The planned feature set is implemented; the API-stability
-> commitment arrives with `v1.0.0`. See [status](https://go-signet-auth.vercel.app/docs/status).
+> commitment arrives with `v1.0.0`, and the [versioning and stability policy](https://go-signet-auth.vercel.app/docs/stability)
+> it will follow is published now. See [status](https://go-signet-auth.vercel.app/docs/status).
 
 Signet is imported into your application — it is not a separate auth server. It is built on
 `net/http`, works with any router, and never owns your database schema.
