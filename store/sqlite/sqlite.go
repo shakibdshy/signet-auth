@@ -105,8 +105,13 @@ func (s *Store) UsersByIDs(ctx context.Context, ids []string) (map[string]*signe
 	if len(ids) == 0 {
 		return users, nil
 	}
-	query := "SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id IN (" +
-		strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",") + ")"
+	// The query interpolates only ? markers — one per id — while the ids
+	// themselves travel as bound arguments.
+	query := strings.Join([]string{
+		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id IN (",
+		strings.TrimSuffix(strings.Repeat("?,", len(ids)), ","),
+		")",
+	}, "")
 	args := make([]any, len(ids))
 	for i, id := range ids {
 		args[i] = id
