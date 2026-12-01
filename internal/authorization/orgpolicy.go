@@ -22,17 +22,23 @@ type orgRolePolicy struct {
 	roles []string
 }
 
+// OrgManagerRoles resolves the effective organization manager roles: the
+// application-configured vocabulary, or the owner and admin default when
+// none is configured.
+func OrgManagerRoles(configured []string) []string {
+	if len(configured) == 0 {
+		return defaultOrgManagerRoles
+	}
+	return configured
+}
+
 // NewOrgAuthorizeIn returns the built-in organization policy. Signet installs
 // it automatically when Config.OrganizationStore is set and Config.AuthorizeIn
 // is not; applications may also wire it explicitly. The optional managerRoles
 // name the membership roles that manage members; empty selects the default,
 // the organization's owner and admin roles.
 func NewOrgAuthorizeIn(store core.OrganizationStore, managerRoles ...string) core.AuthorizeIn {
-	roles := managerRoles
-	if len(roles) == 0 {
-		roles = defaultOrgManagerRoles
-	}
-	return &orgRolePolicy{store: store, roles: roles}
+	return &orgRolePolicy{store: store, roles: OrgManagerRoles(managerRoles)}
 }
 
 func (p *orgRolePolicy) AuthorizeIn(ctx context.Context, userID, orgID, resource, action string) bool {
