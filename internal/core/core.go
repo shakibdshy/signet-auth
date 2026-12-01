@@ -154,6 +154,10 @@ type Store interface {
 type UserStore interface {
 	CreateUser(context.Context, *User) error
 	UserByID(context.Context, string) (*User, error)
+	// UsersByIDs returns the Users whose IDs are in ids, keyed by ID. The
+	// lookup is best-effort: IDs without a User are absent from the result,
+	// an empty ids slice yields an empty map, and store failures propagate.
+	UsersByIDs(context.Context, []string) (map[string]*User, error)
 	UserByEmail(context.Context, string) (*User, error)
 	UpdateUser(context.Context, *User) error
 	DeleteUser(context.Context, string) error

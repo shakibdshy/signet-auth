@@ -239,20 +239,23 @@ func (s *Service) ListOrganizationMembers(ctx context.Context, orgID, userID, se
 		return nil, err
 	}
 	// Identity resolves at read time from the same Store the member-add
-	// paths resolve emails against. A membership referencing a User the
-	// Store no longer has renders best-effort with empty identity fields —
-	// membership truth lives in the OrganizationStore — while any other
-	// read failure is real and fails the request.
+	// paths resolve emails against, in one batch. A membership referencing
+	// a User the Store no longer has renders best-effort with empty identity
+	// fields — membership truth lives in the OrganizationStore — while any
+	// other read failure is real and fails the request.
+	ids := make([]string, 0, len(members))
 	for _, member := range members {
-		user, err := s.deps.Store.UserByID(ctx, member.UserID)
-		if errors.Is(err, core.ErrNotFound) {
-			continue
+		ids = append(ids, member.UserID)
+	}
+	users, err := s.deps.Store.UsersByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, member := range members {
+		if user := users[member.UserID]; user != nil {
+			member.Name = user.Name
+			member.Email = user.Email
 		}
-		if err != nil {
-			return nil, err
-		}
-		member.Name = user.Name
-		member.Email = user.Email
 	}
 	return &core.ListOrganizationMembersResult{Members: members}, nil
 }

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"embed"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/shakibdshy/signet-auth"
@@ -96,6 +97,33 @@ func (s *Store) CreateUser(ctx context.Context, user *signet.User) error {
 func (s *Store) UserByID(ctx context.Context, id string) (*signet.User, error) {
 	return scanUser(s.db.QueryRowContext(ctx,
 		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id = ?", id))
+}
+
+// UsersByIDs implements the corresponding signet.Store method.
+func (s *Store) UsersByIDs(ctx context.Context, ids []string) (map[string]*signet.User, error) {
+	users := make(map[string]*signet.User, len(ids))
+	if len(ids) == 0 {
+		return users, nil
+	}
+	query := "SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id IN (" +
+		strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",") + ")"
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		user, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		users[user.ID] = user
+	}
+	return users, rows.Err()
 }
 
 // UserByEmail implements the corresponding signet.Store method.

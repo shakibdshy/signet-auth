@@ -62,6 +62,16 @@ func testUsers(t *testing.T, store signet.Store) {
 	if err != nil || updated.Name != "Grace" {
 		t.Fatalf("after UpdateUser = (%v, %v)", updated, err)
 	}
+	if got, err := store.UsersByIDs(ctx, nil); err != nil || len(got) != 0 {
+		t.Fatalf("UsersByIDs(nil) = (%v, %v), want empty", got, err)
+	}
+	batch, err := store.UsersByIDs(ctx, []string{user.ID, "missing", user.ID})
+	if err != nil {
+		t.Fatalf("UsersByIDs: %v", err)
+	}
+	if len(batch) != 1 || batch[user.ID] == nil || batch[user.ID].Name != "Grace" {
+		t.Fatalf("UsersByIDs = %v, want only the existing User", batch)
+	}
 	if err := store.DeleteUser(ctx, user.ID); err != nil {
 		t.Fatalf("DeleteUser: %v", err)
 	}
