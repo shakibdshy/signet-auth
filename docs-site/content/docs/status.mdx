@@ -33,7 +33,7 @@ This page describes the `v1.0.0-beta.4` release line. See the
 - **SAML SSO** — opt-in [SAML 2.0 Web SSO](/docs/saml) with signed assertions and the shared provisioning path.
 - **SCIM provisioning** — opt-in [directory provisioning](/docs/scim) for Users and Groups with role projection.
 - **Account controls** — profile updates, server-side password checks, window-aware rate limits and [queryable audit events](/docs/account-controls).
-- **React session hooks** — optional `useSession()` package in [`client/react`](https://github.com/shakibdshy/signet-auth/tree/main/client/react).
+- **React session hooks** — optional `useSession()` hooks published as [`@shakibdshy/signet-auth-react`](https://www.npmjs.com/package/@shakibdshy/signet-auth-react). See [React hooks](/docs/react-hooks).
 
 ## Not implemented yet
 
@@ -52,7 +52,7 @@ All six roadmap phases are shipped. The items below are known limitations and ca
 - Rate limits use a boolean `RateLimiter` interface with per-endpoint rules and opt-in
   trusted-proxy keys; an optional window-aware limiter adapter is also supported.
   JWKS publication is opt-in and asymmetric-only; key rings and redirect patterns are opt-in.
-- There is no CLI and no built-in audit dashboard; React session hooks are available as an optional local package.
+- There is no CLI and no built-in audit dashboard; React session hooks are available as the published `@shakibdshy/signet-auth-react` package.
 
 ### Not planned
 

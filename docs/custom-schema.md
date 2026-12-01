@@ -8,11 +8,14 @@ columns in the adapters.
 ## The four contracts
 
 `signet.Store` composes `UserStore`, `AccountStore`, `SessionStore` and
-`TokenStore`, all in the root `signet` package. Implement only the methods your
-application needs to support; pass the resulting value as `Config.Store`.
+`TokenStore`, all in the root `signet` package. Each contract is a Go interface,
+so a custom store implements every method of the four contracts and passes the
+value as `Config.Store`; the bundled adapters under `store/` are the reference.
 
 - **UserStore** persists `signet.User`. Signet generates the ID before
-  `CreateUser`; your store may overwrite it through the pointer.
+  `CreateUser`; your store may overwrite it through the pointer. `UsersByIDs`
+  is a best-effort batch lookup: absent IDs are omitted from the returned map
+  rather than reported as misses.
 - **AccountStore** persists `signet.Account`, including the credential Account
   that holds a password verifier and the provider Accounts created by OAuth.
 - **SessionStore** persists `signet.Session`. Lookups are by the SHA-256 digest

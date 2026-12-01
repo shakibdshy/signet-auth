@@ -1,4 +1,4 @@
-// Package store will hold Signet's persistence adapters. The persistence
+// Package store holds Signet's persistence adapters. The persistence
 // interfaces themselves are exported from the root signet package.
 //
 // Signet does not own your database schema: applications create and migrate their

@@ -65,6 +65,7 @@ auth, err := signet.New(cfg)
 | APIKeyStore | APIKeyStore | nil = disabled | Digest-only API key persistence. See [API keys](/docs/api-keys). |
 | APIKeyProtectedEndpoints | []string | empty | Endpoint names that require an `X-API-Key` instead of a Session. |
 | OrganizationStore | OrganizationStore | nil = disabled | Organizations and memberships. See [Organizations](/docs/organizations). |
+| OrganizationRoles | []string | empty = owner and admin members | Membership roles the built-in organization policy grants member management to. See [Organizations](/docs/organizations). |
 | AdminUserStore | AdminUserStore | nil = user listing disabled | Lists Users for guarded admin management. See [Admin management](/docs/admin-management). |
 | Passkeys | *PasskeysConfig | nil = disabled | WebAuthn first factor. Requires `RPID` and `RPOrigins`. See [Passkeys](/docs/passkeys). |
 | AutoSignIn | *AutoSignInConfig | nil = disabled | Issue a Session after Sign-up and/or email verification. See [Verification and reset](/docs/verification-and-reset). |
