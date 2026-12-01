@@ -169,6 +169,96 @@ func TestSSOConnectionAndSignIn(t *testing.T) {
 	_ = accounts
 }
 
+func TestSSOConnectionManagementHonorsOrganizationRoles(t *testing.T) {
+	provider := &fakeSSOProvider{identity: &signet.OAuthIdentity{
+		Provider: "sso:fake", ProviderUserID: "subject-1",
+		Email: "someone@acme.com", EmailVerified: true,
+	}}
+	store := testutil.NewStore()
+	connections := newFakeSSOConnectionStore()
+	orgs := newFakeOrganizationStore()
+	cfg := testutil.NewConfig()
+	cfg.Store = store
+	cfg.Mailer = testutil.NewMailer()
+	cfg.RateLimiter = &testutil.Limiter{Allowed: true}
+	cfg.AppURL = "https://app.example.com"
+	cfg.OrganizationStore = orgs
+	cfg.OrganizationRoles = []string{"root"}
+	cfg.Authorizer = &fakeAuthorizer{allowed: map[string]bool{"organizations:create": true}}
+	cfg.SSO = &signet.SSOConfig{
+		Connections: connections, VerifyDomain: verifyTrue,
+		Provider: func(context.Context, *signet.SSOConnection) (signet.OAuthProvider, error) {
+			return provider, nil
+		},
+	}
+	client, err := signet.New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ctx := context.Background()
+	owner, err := client.SignUp(ctx, signet.SignUpInput{Email: "owner@example.com", Password: "correct horse"})
+	if err != nil {
+		t.Fatalf("SignUp owner: %v", err)
+	}
+	manager, err := client.SignUp(ctx, signet.SignUpInput{Email: "manager@example.com", Password: "correct horse"})
+	if err != nil {
+		t.Fatalf("SignUp manager: %v", err)
+	}
+	plain, err := client.SignUp(ctx, signet.SignUpInput{Email: "plain@example.com", Password: "correct horse"})
+	if err != nil {
+		t.Fatalf("SignUp plain: %v", err)
+	}
+	ownerSession, err := client.SignIn(ctx, signet.SignInInput{Email: "owner@example.com", Password: "correct horse"})
+	if err != nil {
+		t.Fatalf("SignIn owner: %v", err)
+	}
+	org, err := client.CreateOrganization(ctx, signet.CreateOrganizationInput{
+		OwnerID: owner.User.ID, Name: "Acme", SessionToken: ownerSession.SessionToken,
+	})
+	if err != nil {
+		t.Fatalf("CreateOrganization: %v", err)
+	}
+	orgID := org.Organization.ID
+	if err := orgs.AddMember(ctx, orgID, manager.User.ID, "root"); err != nil {
+		t.Fatalf("AddMember root: %v", err)
+	}
+	if err := orgs.AddMember(ctx, orgID, plain.User.ID, "member"); err != nil {
+		t.Fatalf("AddMember member: %v", err)
+	}
+	managerSession, err := client.SignIn(ctx, signet.SignInInput{Email: "manager@example.com", Password: "correct horse"})
+	if err != nil {
+		t.Fatalf("SignIn manager: %v", err)
+	}
+	plainSession, err := client.SignIn(ctx, signet.SignInInput{Email: "plain@example.com", Password: "correct horse"})
+	if err != nil {
+		t.Fatalf("SignIn plain: %v", err)
+	}
+
+	// The configured vocabulary replaces the owner/admin default for
+	// connection management, mirroring the built-in organization policy.
+	if _, err := client.CreateSSOConnection(ctx, signet.CreateSSOConnectionInput{
+		OrganizationID: orgID, Issuer: "https://idp.example.com",
+		ClientID: "client", ClientSecret: "secret", Domains: []string{"acme.com"},
+		SessionToken: managerSession.SessionToken,
+	}); err != nil {
+		t.Fatalf("CreateSSOConnection as configured manager: %v", err)
+	}
+	if _, err := client.CreateSSOConnection(ctx, signet.CreateSSOConnectionInput{
+		OrganizationID: orgID, Issuer: "https://idp.example.com",
+		ClientID: "client-2", ClientSecret: "secret", Domains: []string{"acme.com"},
+		SessionToken: plainSession.SessionToken,
+	}); !errors.Is(err, signet.ErrForbidden) {
+		t.Fatalf("CreateSSOConnection as plain member error = %v, want ErrForbidden", err)
+	}
+	if _, err := client.CreateSSOConnection(ctx, signet.CreateSSOConnectionInput{
+		OrganizationID: orgID, Issuer: "https://idp.example.com",
+		ClientID: "client-3", ClientSecret: "secret", Domains: []string{"acme.com"},
+		SessionToken: ownerSession.SessionToken,
+	}); !errors.Is(err, signet.ErrForbidden) {
+		t.Fatalf("CreateSSOConnection as owner outside the vocabulary error = %v, want ErrForbidden", err)
+	}
+}
+
 func TestSSODomainNotVerified(t *testing.T) {
 	provider := &fakeSSOProvider{}
 	client, token, orgID := ssoClient(t, provider, func(context.Context, string, string) bool { return false })

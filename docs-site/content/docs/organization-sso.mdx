@@ -58,7 +58,9 @@ if err != nil {
 }
 ```
 
-Connection management is owner-scoped and requires a fresh Session.
+Connection management is limited to the organization's manager roles — the
+[`OrganizationRoles`](/docs/configuration) vocabulary, by default the owner and
+admin members — and requires a fresh Session.
 
 ## 4. Start and complete sign-in
 

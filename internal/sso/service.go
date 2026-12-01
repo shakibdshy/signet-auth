@@ -9,10 +9,12 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/shakibdshy/signet-auth/internal/audit"
+	"github.com/shakibdshy/signet-auth/internal/authorization"
 	"github.com/shakibdshy/signet-auth/internal/core"
 	"github.com/shakibdshy/signet-auth/internal/samlsp"
 	"github.com/shakibdshy/signet-auth/internal/secret"
@@ -57,7 +59,10 @@ func (s *Service) owns(ctx context.Context, orgID, userID string) bool {
 		return true
 	}
 	role, err := s.deps.Config.OrganizationStore.MemberRole(ctx, orgID, userID)
-	return err == nil && (role == "owner" || role == "admin")
+	if err != nil {
+		return false
+	}
+	return slices.Contains(authorization.OrgManagerRoles(s.deps.Config.OrganizationRoles), role)
 }
 
 func (s *Service) fresh(ctx context.Context, raw string) bool {
