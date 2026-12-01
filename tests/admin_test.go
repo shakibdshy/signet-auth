@@ -93,6 +93,18 @@ func TestAdminBanUnbanAndSelfBlock(t *testing.T) {
 	if !store.Users[targetID].Disabled {
 		t.Fatal("target should be banned")
 	}
+	var banned *signet.AuditEvent
+	for i := range sink.events {
+		if sink.events[i].Name == "user_banned" {
+			banned = &sink.events[i]
+		}
+	}
+	if banned == nil {
+		t.Fatal("no user_banned audit event")
+	}
+	if banned.Metadata["reason"] != "abuse" || banned.Metadata["target"] != targetID {
+		t.Fatalf("user_banned metadata = %+v", banned.Metadata)
+	}
 	if err := client.BanUser(ctx, signet.BanUserInput{ActorID: adminID, SessionToken: sessionToken, UserID: adminID}); !errors.Is(err, signet.ErrForbidden) {
 		t.Fatalf("self-ban error = %v", err)
 	}
@@ -101,6 +113,18 @@ func TestAdminBanUnbanAndSelfBlock(t *testing.T) {
 	}
 	if store.Users[targetID].Disabled {
 		t.Fatal("target should be unbanned")
+	}
+	var unbanned *signet.AuditEvent
+	for i := range sink.events {
+		if sink.events[i].Name == "user_unbanned" {
+			unbanned = &sink.events[i]
+		}
+	}
+	if unbanned == nil {
+		t.Fatal("no user_unbanned audit event")
+	}
+	if _, ok := unbanned.Metadata["reason"]; ok {
+		t.Fatalf("user_unbanned metadata carries a reason: %+v", unbanned.Metadata)
 	}
 	if len(sink.events) < 3 {
 		t.Fatalf("audit events = %+v", sink.events)

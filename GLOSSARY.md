@@ -255,3 +255,7 @@ _Avoid_: rate-limit period, quota interval
 **Audit query**:
 A filtered read of recorded Audit events. Querying is separate from emitting an event and is an application-owned capability.
 _Avoid_: audit log search, event lookup
+
+**Ban**:
+The administrative act of disabling a User: a banned User cannot sign in and their Sessions stop working. An optional Ban reason travels in the emitted audit event, not on the User.
+_Avoid_: block, suspend, deactivate

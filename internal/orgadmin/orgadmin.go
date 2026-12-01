@@ -312,7 +312,14 @@ func (s *Service) BanUser(ctx context.Context, in core.BanUserInput) error {
 	if err := s.deps.Store.UpdateUser(ctx, user); err != nil {
 		return err
 	}
-	s.emit(ctx, audit.UserBanned, in.ActorID, in.UserID)
+	metadata := map[string]string{"target": in.UserID}
+	if in.Reason != "" {
+		metadata["reason"] = in.Reason
+	}
+	audit.Emit(ctx, s.deps.Config.AuditSink, s.deps.Logger, core.AuditEvent{
+		Name: audit.UserBanned, UserID: in.ActorID, Outcome: "success",
+		Metadata: metadata,
+	})
 	return nil
 }
 
