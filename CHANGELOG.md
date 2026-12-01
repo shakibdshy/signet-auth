@@ -49,6 +49,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Go API but silently dropped it. The reason now travels in the `user_banned`
   audit event metadata (omitted when empty); it is still not stored on the
   User.
+- Organization SSO connection management ignored `Config.OrganizationRoles`:
+  its guard hard-coded the owner and admin roles even when an application
+  renamed its manager roles. Connection management now follows the same role
+  vocabulary as the built-in organization policy; an empty configuration
+  keeps the owner and admin default.
 
 ## [1.0.0-beta.4] - 2026-11-29
 
