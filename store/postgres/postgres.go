@@ -5,6 +5,8 @@ import (
 	"context"
 	"embed"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -58,6 +60,35 @@ func (s *Store) CreateUser(ctx context.Context, user *signet.User) error {
 func (s *Store) UserByID(ctx context.Context, id string) (*signet.User, error) {
 	return scanUser(s.pool.QueryRow(ctx,
 		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id = $1", id))
+}
+
+// UsersByIDs implements the corresponding signet.Store method.
+func (s *Store) UsersByIDs(ctx context.Context, ids []string) (map[string]*signet.User, error) {
+	users := make(map[string]*signet.User, len(ids))
+	if len(ids) == 0 {
+		return users, nil
+	}
+	placeholders := make([]string, len(ids))
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		placeholders[i] = fmt.Sprintf("$%d", i+1)
+		args[i] = id
+	}
+	rows, err := s.pool.Query(ctx,
+		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id IN ("+
+			strings.Join(placeholders, ", ")+")", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		user, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		users[user.ID] = user
+	}
+	return users, rows.Err()
 }
 
 // UserByEmail implements the corresponding signet.Store method.

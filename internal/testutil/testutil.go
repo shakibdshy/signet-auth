@@ -61,6 +61,17 @@ func (s *Store) UserByID(_ context.Context, id string) (*signet.User, error) {
 	return nil, signet.ErrNotFound
 }
 
+// UsersByIDs implements signet.UserStore.
+func (s *Store) UsersByIDs(_ context.Context, ids []string) (map[string]*signet.User, error) {
+	out := make(map[string]*signet.User, len(ids))
+	for _, id := range ids {
+		if u, ok := s.Users[id]; ok {
+			out[id] = u
+		}
+	}
+	return out, nil
+}
+
 // UserByEmail implements signet.UserStore.
 func (s *Store) UserByEmail(_ context.Context, email string) (*signet.User, error) {
 	if u, ok := s.UsersByEmail[email]; ok {

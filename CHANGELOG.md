@@ -26,6 +26,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carry. The per-resource operations on `/scim/Users/{id}` and
   `/scim/Groups/{id}` remain documented in the SCIM guide only.
 
+### Changed
+
+- **Breaking (Store contract):** the `UserStore` contract gains `UsersByIDs`,
+  a single-read batch lookup returning Users keyed by ID — absent IDs are
+  omitted, an empty slice yields an empty map, and store failures propagate.
+  Custom `Store` implementations must add the method; the bundled SQLite and
+  Postgres adapters already do, the conformance suite pins the best-effort
+  semantics, and `ListOrganizationMembers` now resolves member identity in
+  one round-trip instead of one Store call per member. This is the final
+  extension of the Store contract before the v1 freeze.
+
 ### Fixed
 
 - The admin ban input accepted an optional `Reason` on the wire and in the

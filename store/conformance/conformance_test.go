@@ -39,6 +39,17 @@ func (s *referenceStore) UserByID(_ context.Context, id string) (*signet.User, e
 	}
 	return nil, signet.ErrNotFound
 }
+func (s *referenceStore) UsersByIDs(_ context.Context, ids []string) (map[string]*signet.User, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make(map[string]*signet.User, len(ids))
+	for _, id := range ids {
+		if u, ok := s.users[id]; ok {
+			out[id] = cloneUser(u)
+		}
+	}
+	return out, nil
+}
 func (s *referenceStore) UserByEmail(_ context.Context, email string) (*signet.User, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -28,8 +28,13 @@ var (
 
 type fakeUserStore struct{}
 
-func (fakeUserStore) CreateUser(context.Context, *signet.User) error         { return nil }
-func (fakeUserStore) UserByID(context.Context, string) (*signet.User, error) { return nil, nil }
+func (fakeUserStore) CreateUser(context.Context, *signet.User) error { return nil }
+func (fakeUserStore) UserByID(context.Context, string) (*signet.User, error) {
+	return nil, nil
+}
+func (fakeUserStore) UsersByIDs(context.Context, []string) (map[string]*signet.User, error) {
+	return nil, nil
+}
 func (fakeUserStore) UserByEmail(context.Context, string) (*signet.User, error) {
 	return nil, nil
 }
