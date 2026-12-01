@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carry. The per-resource operations on `/scim/Users/{id}` and
   `/scim/Groups/{id}` remain documented in the SCIM guide only.
 
+### Fixed
+
+- The admin ban input accepted an optional `Reason` on the wire and in the
+  Go API but silently dropped it. The reason now travels in the `user_banned`
+  audit event metadata (omitted when empty); it is still not stored on the
+  User.
+
 ## [1.0.0-beta.4] - 2026-11-29
 
 ### Changed

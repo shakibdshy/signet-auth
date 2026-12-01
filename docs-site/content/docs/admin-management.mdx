@@ -37,8 +37,9 @@ err = auth.UnbanUser(ctx, signet.UnbanUserInput{
 })
 ```
 
-Banning sets `User.Disabled`. Listing requires a valid Session and the published `users:ban`
-grant; ban/unban require `users:ban` and a fresh Session.
+Banning sets `User.Disabled`. The optional `Reason` is recorded in the `user_banned` audit
+event metadata; it is not stored on the User. Listing requires a valid Session and the
+published `users:ban` grant; ban/unban require `users:ban` and a fresh Session.
 
 ## Set roles
 
