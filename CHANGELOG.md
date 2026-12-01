@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (the root Go API, the snake_case wire contract, the generated artifacts,
   the store contracts, configuration fields), what it does not, and how
   deprecations are announced. See the docs site's Reference section.
+- The Google and GitHub guides are now end-to-end setup guides: creating
+  the OAuth client in the provider console, backend configuration with a
+  StateKey recipe, the browser flow from start through callback to session
+  detection, and the link-token path for unverified emails.
 
 ### Changed
 
