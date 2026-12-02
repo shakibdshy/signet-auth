@@ -184,9 +184,15 @@ jobs:
         run: npm run build
         working-directory: client/ts
 
-      - name: Typecheck the React package
-        run: npm run typecheck
+      - name: Typecheck the React package against the generated client
+        # The React package must compile against the client built in this
+        # checkout — not the one last published to npm — so a contract change
+        # that breaks the hooks fails here before a release, not after it.
         working-directory: client/react
+        run: |
+          npm pack ../ts --pack-destination "$RUNNER_TEMP" --silent
+          npm install --no-save "$RUNNER_TEMP/shakibdshy-signet-auth-client-"*.tgz
+          npm run typecheck
 
       - name: Check documentation coverage
         run: npm run docs:check
