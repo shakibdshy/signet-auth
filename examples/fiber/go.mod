@@ -3,7 +3,7 @@ module github.com/shakibdshy/signet-auth/examples/fiber
 go 1.26.0
 
 require (
-	github.com/gofiber/fiber/v2 v2.52.9
+	github.com/gofiber/fiber/v2 v2.52.14
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/shakibdshy/signet-auth v0.0.0
 )
