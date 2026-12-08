@@ -3,5 +3,11 @@
   "private": true,
   "dependencies": {
     "@opencode-ai/plugin": "1.19.6"
+  },
+  "overrides": {
+    "effect": "4.0.0-beta.103",
+    "zod": "4.6.6",
+    "cross-spawn": "7.1.2",
+    "toml": "5.0.1"
   }
 }
