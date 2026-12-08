@@ -631,6 +631,9 @@ func (h *Handler) handleSignOut(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_input", "invalid request")
 		return
 	}
+	if in.SessionToken == "" {
+		in.SessionToken = h.api.SessionTokenFromRequest(r)
+	}
 	if err := h.api.SignOut(r.Context(), in); err != nil {
 		writeAuthError(w, err)
 		return
