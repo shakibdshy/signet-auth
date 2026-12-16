@@ -26,14 +26,33 @@ const defaultDSN = "postgres://signet:signet@localhost:5432/signet?sslmode=disab
 
 type memoryLimiter struct {
 	mu   sync.Mutex
-	hits map[string]int
+	hits map[string]memoryLimiterWindow
 }
 
+type memoryLimiterWindow struct {
+	count int
+	reset time.Time
+}
+
+const (
+	memoryLimiterLimit          = 10
+	memoryLimiterWindowDuration = time.Minute
+)
+
+// Allow is a fixed-window limiter: at most memoryLimiterLimit requests per
+// key per memoryLimiterWindowDuration. (The previous cumulative counter never reset,
+// so a key was locked out forever after 10 hits until the process restarted.)
 func (l *memoryLimiter) Allow(_ context.Context, key string) (bool, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.hits[key]++
-	return l.hits[key] <= 10, nil
+	now := time.Now()
+	window, ok := l.hits[key]
+	if !ok || now.After(window.reset) {
+		window = memoryLimiterWindow{reset: now.Add(memoryLimiterWindowDuration)}
+	}
+	window.count++
+	l.hits[key] = window
+	return window.count <= memoryLimiterLimit, nil
 }
 
 func databaseURL() string {
@@ -185,7 +204,7 @@ func main() {
 	} else {
 		cfg.Mailer = console.New(os.Stdout) // development only: prints links
 	}
-	cfg.RateLimiter = &memoryLimiter{hits: make(map[string]int)}
+	cfg.RateLimiter = &memoryLimiter{hits: make(map[string]memoryLimiterWindow)}
 	cfg.CSRFKey = csrfKey()
 	cfg.AppURL = appURL(port)
 	cfg.PathPrefix = "/auth"
