@@ -39,7 +39,9 @@ Token digest and consumed on callback.
 Failures answer as a JSON error body at the callback URL — an expired state, a provider
 error or an account conflict surface there instead of a redirect. When the provider identity
 carries an unverified email, the callback still redirects to the allowlisted target and
-appends `?link_token=...` for explicit linking through `LinkOAuthAccount`.
+appends `?link_token=...` for explicit linking through `LinkOAuthAccount`. The sealed link
+identity also carries any display name/avatar hints, which backfill the User's empty fields
+at linking time under the same never-overwrite rule as sign-in.
 
 Signet issues `SameSite=Lax` cookies and no CORS headers: keep the browser app and the API on
 one origin, or put a reverse proxy on a single origin in front of both. See

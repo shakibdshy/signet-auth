@@ -344,6 +344,7 @@ func (s *Service) LinkAccount(ctx context.Context, in core.LinkOAuthAccountInput
 	if err := s.linkAccount(ctx, user, &payload.Identity); err != nil {
 		return err
 	}
+	s.backfillDisplayHints(ctx, user, &payload.Identity)
 	s.logInfo("oauth_link", "user_id", user.ID, "provider", payload.Identity.Provider)
 	return nil
 }

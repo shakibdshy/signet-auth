@@ -213,6 +213,63 @@ func TestOAuthCallbackRequiresExplicitLinkForUnverifiedEmail(t *testing.T) {
 	}
 }
 
+func TestOAuthLinkBackfillsDisplayHints(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "unverified@example.com", EmailVerified: false,
+		Name: "Provider Name", AvatarURL: "https://example.com/provider.png",
+	}}
+
+	// Empty display fields are filled from the linked provider identity.
+	client, store := oauthCallbackClient(t, provider)
+	user, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "owner@example.com", Password: "password123",
+	})
+	if err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.LinkToken == "" {
+		t.Fatalf("OAuthCallback = (%v, %v), want a link token", result, err)
+	}
+	if err := client.LinkOAuthAccount(context.Background(), signet.LinkOAuthAccountInput{
+		UserID: user.User.ID, LinkToken: result.LinkToken,
+	}); err != nil {
+		t.Fatalf("LinkOAuthAccount: %v", err)
+	}
+	stored, err := store.UserByID(context.Background(), user.User.ID)
+	if err != nil || stored.Name != "Provider Name" || stored.AvatarURL != "https://example.com/provider.png" {
+		t.Errorf("stored User = (%q, %q) (err %v), want link backfilled hints", stored.Name, stored.AvatarURL, err)
+	}
+
+	// User-chosen values are preserved at linking time.
+	client, store = oauthCallbackClient(t, provider)
+	seeded := &signet.User{
+		ID: "seed-owner", Email: "owner@example.com", Name: "Chosen Name",
+		AvatarURL: "https://example.com/chosen.png",
+	}
+	if err := store.CreateUser(context.Background(), seeded); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	result, err = client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.LinkToken == "" {
+		t.Fatalf("OAuthCallback = (%v, %v), want a link token", result, err)
+	}
+	if err := client.LinkOAuthAccount(context.Background(), signet.LinkOAuthAccountInput{
+		UserID: seeded.ID, LinkToken: result.LinkToken,
+	}); err != nil {
+		t.Fatalf("LinkOAuthAccount: %v", err)
+	}
+	stored, err = store.UserByID(context.Background(), seeded.ID)
+	if err != nil || stored.Name != "Chosen Name" || stored.AvatarURL != "https://example.com/chosen.png" {
+		t.Errorf("stored User = (%q, %q) (err %v), want chosen hints preserved", stored.Name, stored.AvatarURL, err)
+	}
+}
+
 func TestOAuthCallbackRejectsTamperedState(t *testing.T) {
 	client, _ := oauthCallbackClient(t, fakeOAuthProvider{name: "google"})
 	_, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{Code: "code", State: "tampered"})
