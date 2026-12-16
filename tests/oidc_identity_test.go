@@ -173,6 +173,7 @@ func (f *oidcFixture) signIn(t *testing.T, client *signet.Client) (*signet.OAuth
 func TestOIDCIdentityVerifiedIDToken(t *testing.T) {
 	f := newOIDCFixture(t)
 	defer f.server.Close()
+	f.claims["name"] = "Token Ada"
 	provider, err := oidc.NewProvider(context.Background(), f.providerConfig())
 	if err != nil {
 		t.Fatalf("NewProvider: %v", err)
@@ -184,6 +185,10 @@ func TestOIDCIdentityVerifiedIDToken(t *testing.T) {
 	}
 	if result.User.Email != "user@example.com" || result.User.EmailVerified != true {
 		t.Fatalf("user = %+v", result.User)
+	}
+	// The verified ID token's name claim wins over the userinfo name.
+	if result.User.Name != "Token Ada" {
+		t.Fatalf("user.Name = %q, want the verified name claim", result.User.Name)
 	}
 	// The generic OIDC provider is named acme, but the sign-in method is the
 	// canonical generic oauth value, not the provider name.
@@ -232,6 +237,9 @@ func TestOIDCIdentityUserInfoFallback(t *testing.T) {
 	}
 	if result.User.Email != "user@example.com" || !result.User.EmailVerified {
 		t.Fatalf("user = %+v", result.User)
+	}
+	if result.User.Name != "Ada" {
+		t.Fatalf("user.Name = %q, want the userinfo name", result.User.Name)
 	}
 }
 

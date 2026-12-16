@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/shakibdshy/signet-auth"
 	"golang.org/x/oauth2"
@@ -37,6 +38,16 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+func nonEmpty(values ...string) []string {
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		if trimmed := strings.TrimSpace(value); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
 }
 
 func (p Provider) config(redirectURI string) *oauth2.Config {
@@ -82,12 +93,17 @@ func (p Provider) Exchange(ctx context.Context, code, verifier, redirectURI stri
 		Sub           string `json:"sub"`
 		Email         string `json:"email"`
 		EmailVerified bool   `json:"email_verified"`
+		Name          string `json:"name"`
+		GivenName     string `json:"given_name"`
+		FamilyName    string `json:"family_name"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return nil, fmt.Errorf("signet/oauth/google: decode userinfo: %w", err)
 	}
+	name := firstNonEmpty(info.Name, strings.Join(nonEmpty(info.GivenName, info.FamilyName), " "))
 	return &signet.OAuthIdentity{
 		Provider: "google", ProviderUserID: info.Sub,
 		Email: info.Email, EmailVerified: info.EmailVerified,
+		Name: strings.TrimSpace(name),
 	}, nil
 }

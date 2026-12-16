@@ -287,12 +287,13 @@ func (p *Provider) exchange(ctx context.Context, code, verifier, redirectURI, no
 	if err != nil {
 		return nil, err
 	}
-	var subject, email string
+	var subject, email, name string
 	var emailVerified bool
 	if verified != nil {
 		subject = verified.Subject
 		email = verified.Email
 		emailVerified = verified.EmailVerified
+		name = verified.Name
 	}
 	if info != nil {
 		if subject == "" {
@@ -306,13 +307,16 @@ func (p *Provider) exchange(ctx context.Context, code, verifier, redirectURI, no
 		if !emailVerified && info.EmailVerified {
 			emailVerified = true
 		}
+		if name == "" {
+			name = info.Name
+		}
 	}
 	if subject == "" || email == "" {
 		return nil, signet.ErrOAuthEmailNotVerified
 	}
 	return &signet.OAuthIdentity{
 		Provider: p.cfg.ProviderID, ProviderUserID: subject,
-		Email: email, EmailVerified: emailVerified,
+		Email: email, EmailVerified: emailVerified, Name: name,
 	}, nil
 }
 

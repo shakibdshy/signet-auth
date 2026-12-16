@@ -99,6 +99,9 @@ again through Google, now auto-linked.
   `oauthStart`).
 - Provider user ID: Google's stable `sub` claim.
 - Email and verification flag come from `https://www.googleapis.com/oauth2/v3/userinfo`.
+- Display name comes from userinfo's `name`, falling back to given + family name. It is
+  stored on first sign-in and backfills an empty local name on later sign-ins, but never
+  overwrites a name the User chose.
 - A provider Account owned by another User is rejected with an account-conflict error.
 
 ## Endpoints

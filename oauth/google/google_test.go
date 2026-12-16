@@ -19,7 +19,7 @@ func TestProviderImplementsContractAndMapsIdentity(t *testing.T) {
 		case "/token":
 			_, _ = fmt.Fprint(w, `{"access_token":"tok","token_type":"Bearer","expires_in":3600}`)
 		case "/userinfo":
-			_, _ = fmt.Fprint(w, `{"sub":"google-123","email":"user@example.com","email_verified":true}`)
+			_, _ = fmt.Fprint(w, `{"sub":"google-123","email":"user@example.com","email_verified":true,"name":"Ada Lovelace","picture":"https://example.com/ada.png"}`)
 		default:
 			http.NotFound(w, r)
 		}
@@ -48,5 +48,36 @@ func TestProviderImplementsContractAndMapsIdentity(t *testing.T) {
 	if identity.Provider != "google" || identity.ProviderUserID != "google-123" ||
 		identity.Email != "user@example.com" || !identity.EmailVerified {
 		t.Errorf("identity = %+v", identity)
+	}
+	if identity.Name != "Ada Lovelace" {
+		t.Errorf("identity.Name = %q, want the Google account name", identity.Name)
+	}
+}
+
+func TestProviderFallsBackToGivenAndFamilyName(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/token":
+			_, _ = fmt.Fprint(w, `{"access_token":"tok","token_type":"Bearer","expires_in":3600}`)
+		case "/userinfo":
+			_, _ = fmt.Fprint(w, `{"sub":"google-123","email":"user@example.com","email_verified":true,"given_name":"Ada","family_name":"Lovelace"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	provider := google.Provider{
+		ClientID: "client-id", ClientSecret: "client-secret",
+		AuthEndpoint: server.URL + "/authorize", TokenURL: server.URL + "/token",
+		UserInfoURL: server.URL + "/userinfo",
+	}
+	identity, err := provider.Exchange(context.Background(), "code", "verifier", "https://app.example.com/oauth/callback")
+	if err != nil {
+		t.Fatalf("Exchange: %v", err)
+	}
+	if identity.Name != "Ada Lovelace" {
+		t.Errorf("identity.Name = %q, want given+family fallback", identity.Name)
 	}
 }
