@@ -304,6 +304,8 @@ func TestOIDCIdentityVerifiedTokenAlone(t *testing.T) {
 	f := newOIDCFixture(t)
 	defer f.server.Close()
 	f.omitUserInfo = true
+	f.claims["name"] = "  Token Ada  "
+	f.claims["picture"] = "  https://example.com/token.png  "
 	provider, err := oidc.NewProvider(context.Background(), f.providerConfig())
 	if err != nil {
 		t.Fatalf("NewProvider: %v", err)
@@ -315,6 +317,9 @@ func TestOIDCIdentityVerifiedTokenAlone(t *testing.T) {
 	}
 	if result.User.Email != "user@example.com" || !result.User.EmailVerified {
 		t.Fatalf("user = %+v", result.User)
+	}
+	if result.User.Name != "Token Ada" || result.User.AvatarURL != "https://example.com/token.png" {
+		t.Fatalf("user = (%q, %q), want trimmed token-only hints", result.User.Name, result.User.AvatarURL)
 	}
 }
 

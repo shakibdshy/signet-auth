@@ -115,7 +115,7 @@ func (p Provider) Exchange(ctx context.Context, code, verifier, redirectURI stri
 		Provider: "github", ProviderUserID: strconv.FormatInt(user.ID, 10),
 		// GitHub's name is nullable; the login is always present and is the
 		// fallback display name.
-		Name:      firstNonEmpty(strings.TrimSpace(user.Name), user.Login),
+		Name:      firstNonEmpty(strings.TrimSpace(user.Name), strings.TrimSpace(user.Login)),
 		AvatarURL: strings.TrimSpace(user.AvatarURL),
 	}
 	for _, email := range emails {

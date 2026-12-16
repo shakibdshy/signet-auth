@@ -61,6 +61,9 @@ func (s *Service) UpdateUser(ctx context.Context, in core.UpdateUserInput) (*cor
 	if strings.TrimSpace(in.Name) != "" {
 		user.Name = in.Name
 	}
+	if avatarURL := strings.TrimSpace(in.AvatarURL); avatarURL != "" {
+		user.AvatarURL = avatarURL
+	}
 	user.UpdatedAt = s.deps.Config.Clock.Now()
 	if err := s.deps.Store.UpdateUser(ctx, user); err != nil {
 		return nil, err

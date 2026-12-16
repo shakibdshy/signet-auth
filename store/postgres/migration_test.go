@@ -102,4 +102,12 @@ func TestMigrateUpgradesBetaSchema(t *testing.T) {
 	if session.UserAgent != "" {
 		t.Fatalf("upgraded Session UserAgent = %#v, want an empty string", session.UserAgent)
 	}
+
+	upgraded, err := store.UserByID(ctx, "user-1")
+	if err != nil {
+		t.Fatalf("UserByID after upgrade: %v", err)
+	}
+	if upgraded.AvatarURL != "" {
+		t.Fatalf("upgraded User AvatarURL = %#v, want an empty string", upgraded.AvatarURL)
+	}
 }

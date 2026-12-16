@@ -294,8 +294,8 @@ func (p *Provider) exchange(ctx context.Context, code, verifier, redirectURI, no
 		subject = verified.Subject
 		email = verified.Email
 		emailVerified = verified.EmailVerified
-		name = verified.Name
-		avatarURL = verified.AvatarURL
+		name = strings.TrimSpace(verified.Name)
+		avatarURL = strings.TrimSpace(verified.AvatarURL)
 	}
 	if info != nil {
 		if subject == "" {

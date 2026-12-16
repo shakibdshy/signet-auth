@@ -627,6 +627,7 @@ type UpdateUserInput struct {
 	UserID       string `json:"user_id"`
 	SessionToken string `json:"-"`
 	Name         string `json:"name"`
+	AvatarURL    string `json:"avatar_url"`
 }
 
 // SetPasswordInput sets an initial password for a User without one.

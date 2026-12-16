@@ -303,12 +303,26 @@ func (s *Service) linkAccount(ctx context.Context, user *core.User, identity *co
 func (s *Service) backfillDisplayHints(ctx context.Context, user *core.User, identity *core.OAuthIdentity) {
 	name := strings.TrimSpace(identity.Name)
 	avatarURL := strings.TrimSpace(identity.AvatarURL)
-	fillName := strings.TrimSpace(user.Name) == "" && name != ""
-	fillAvatar := strings.TrimSpace(user.AvatarURL) == "" && avatarURL != ""
-	if !fillName && !fillAvatar {
+	// Re-read so the write below starts from the latest stored row rather
+	// than the snapshot taken at sign-in/link start (a concurrent ban or
+	// rename must not be clobbered by stale values). Failure to re-read
+	// aborts the best-effort enrichment.
+	base := user
+	fresh, err := s.store.UserByID(ctx, user.ID)
+	if err != nil {
+		s.logger.Warn("oauth: backfill display hints", "user_id", user.ID, "error", err)
 		return
 	}
-	updated := *user
+	if fresh != nil {
+		base = fresh
+	}
+	fillName := strings.TrimSpace(base.Name) == "" && name != ""
+	fillAvatar := strings.TrimSpace(base.AvatarURL) == "" && avatarURL != ""
+	if !fillName && !fillAvatar {
+		*user = *base
+		return
+	}
+	updated := *base
 	if fillName {
 		updated.Name = name
 	}
