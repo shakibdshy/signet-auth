@@ -249,8 +249,8 @@ provider ID is whatever the backend registered in `Config.OAuth.Providers`.
 
 ```ts
 const { url } = await auth.oauthStart({
-  provider: 'acme',
-  redirect: 'https://app.example.com/callback', // must be allowlisted on the backend
+  provider: 'google', // or 'github' — whatever the backend registered in Config.OAuth.Providers
+  redirect: 'https://app.example.com/callback', // must exactly match a backend AllowedRedirects entry
 });
 
 window.location.assign(url);

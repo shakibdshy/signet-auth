@@ -144,7 +144,7 @@ a header.
 | Field | Type | Default / constraint | Purpose |
 | --- | --- | --- | --- |
 | Providers | []OAuthProvider | required when OAuth is set | `google.Provider` / `github.Provider` or a custom implementation. |
-| RedirectBaseURL | string | required | API origin used to build the callback URL. |
+| RedirectBaseURL | string | required | Callback base handed to the provider: Signet appends `/oauth/callback`, so include `PathPrefix` (e.g. `https://api.example.com/auth`). |
 | AllowedRedirects | []string | required | Exact allowlist of post-login destinations. |
 | StateKey | []byte | exactly 32 bytes | AES-GCM key for OAuth state and link Tokens. |
 

@@ -76,7 +76,7 @@ or `github`; a duplicate makes `signet.New` return `ErrOAuthProviderConflict`.
 ```go
 cfg.OAuth = &signet.OAuthConfig{
 	Providers:        []signet.OAuthProvider{provider},
-	RedirectBaseURL:  "https://api.example.com",
+	RedirectBaseURL:  "https://api.example.com/auth", // API origin + PathPrefix
 	AllowedRedirects: []string{"https://app.example.com/callback"},
 	StateKey:         stateKey, // exactly 32 random bytes
 }

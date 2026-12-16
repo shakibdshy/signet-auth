@@ -12,11 +12,17 @@ cfg.OAuth = &signet.OAuthConfig{
         google.Provider{ClientID: id, ClientSecret: secret},
         github.Provider{ClientID: id, ClientSecret: secret},
     },
-    RedirectBaseURL:  "https://api.example.com",
+    RedirectBaseURL:  "https://api.example.com/auth", // API origin + PathPrefix
     AllowedRedirects: []string{"https://app.example.com/dashboard"},
     StateKey:         stateKey, // 32 bytes
 }
 ```
+
+`RedirectBaseURL` must include the mount prefix: Signet appends `/oauth/callback` itself, so
+with `PathPrefix: "/auth"` the base is `https://api.example.com/auth` and the provider
+callback to register is `https://api.example.com/auth/oauth/callback`. The bare API origin
+builds a callback path that is neither registered with the provider nor served by the
+handler.
 
 Signet ships two built-in adapters, [Google](/docs/google) and [GitHub](/docs/github), plus a
 [generic OIDC provider](/docs/oidc) for any OpenID Connect identity provider. Each implements the

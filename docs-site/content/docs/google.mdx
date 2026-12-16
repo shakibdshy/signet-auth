@@ -9,15 +9,22 @@ requests `openid email profile`, and reads the verified identity from Google's u
 ## 1. Create the Google OAuth client
 
 1. In the [Google Cloud Console](https://console.cloud.google.com/), create or select a project.
-2. **APIs & Services → OAuth consent screen**: choose **External**, fill in the app name and a
+2. Open the [OAuth consent screen](https://console.cloud.google.com/apis/credentials/consent)
+   (**APIs & Services → OAuth consent screen**): choose **External**, fill in the app name and a
    support email. No sensitive scopes are needed — the basic profile data comes through the
    standard `openid email profile` scopes Signet requests.
-3. **APIs & Services → Credentials → Create credentials → OAuth client ID**, application type
-   **Web application**.
+3. On the [Create OAuth client ID page](https://console.cloud.google.com/apis/credentials/oauthclient)
+   (**APIs & Services → Credentials → Create credentials → OAuth client ID**), choose
+   application type **Web application**.
 4. Under **Authorized redirect URIs**, add `https://api.example.com/auth/oauth/callback`
    (adjust for your [`PathPrefix`](/docs/configuration)). Google requires an HTTPS URL.
 5. Copy the **Client ID** and **Client secret** into `GOOGLE_CLIENT_ID` and
-   `GOOGLE_CLIENT_SECRET` on the backend.
+   `GOOGLE_CLIENT_SECRET` on the backend. Both stay listed later on the
+   [Credentials page](https://console.cloud.google.com/apis/credentials).
+
+For local development, register `http://localhost:8080/auth/oauth/callback` (your backend
+origin plus `PathPrefix` plus `/oauth/callback`) as an additional redirect URI — Google
+accepts loopback HTTP redirect URIs, and one OAuth client may list several.
 
 ## 2. Configure the backend
 
@@ -39,15 +46,20 @@ cfg.OAuth = &signet.OAuthConfig{
             ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
         },
     },
-    RedirectBaseURL:  "https://app.example.com",
+    RedirectBaseURL:  "https://api.example.com/auth",
     AllowedRedirects: []string{"https://app.example.com/auth/callback"},
     StateKey:         stateKey, // exactly 32 bytes
 }
 ```
 
-`RedirectBaseURL` is the origin Google is redirected back to; Signet builds the callback URL
-from it and your `PathPrefix`. `AllowedRedirects` is an exact-match allowlist (optionally
-extended with [validated redirect patterns](/docs/security)) of where users may land afterwards.
+`RedirectBaseURL` is the base Signet hands Google as `redirect_uri`: the library appends
+`/oauth/callback` itself, so the base must already include your `PathPrefix`. With
+`PathPrefix: "/auth"` the value is `https://api.example.com/auth`, producing exactly the
+`https://api.example.com/auth/oauth/callback` registered in step 1. Setting the bare API
+origin instead builds `https://api.example.com/oauth/callback`, which Google rejects as
+unregistered (and which would 404 anyway). `AllowedRedirects` is an exact-match allowlist
+(optionally extended with [validated redirect patterns](/docs/security)) of where users may
+land afterwards — the frontend must send one of these URLs byte-for-byte as its `redirect`.
 
 Generate the state key once with `openssl rand -base64 32` and keep it stable: it is the
 AES-GCM key for the sealed OAuth state, so rotating it breaks every in-flight sign-in, and

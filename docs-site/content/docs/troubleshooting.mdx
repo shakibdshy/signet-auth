@@ -59,6 +59,16 @@ a custom limiter if you need finer keys. Proxy header handling is not shipped ye
 `ErrJWTDisabled` and `ErrOAuthDisabled` are both mapped to `not_found`, so a 404 may simply
 mean `Config.JWT` or `Config.OAuth` was left nil. Check [Configuration](/docs/configuration).
 
+## OAuth callback 404, or the provider rejects `redirect_uri`
+
+Signet appends `/oauth/callback` to `OAuth.RedirectBaseURL` verbatim — it does not add
+`PathPrefix` for you. With `PathPrefix: "/auth"` the base must be the API origin **plus**
+`/auth` (e.g. `https://api.example.com/auth`), producing the registered callback
+`https://api.example.com/auth/oauth/callback`. The bare origin builds
+`https://api.example.com/oauth/callback`: unregistered with Google/GitHub and unserved by
+the handler. Also confirm the frontend sends its `redirect` byte-for-byte as one of
+`OAuth.AllowedRedirects` — no trailing-slash tolerance.
+
 ## Session cookie not set
 
 Cookies are `Secure`; the browser will not store them over plain HTTP unless
