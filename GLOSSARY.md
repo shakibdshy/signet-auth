@@ -60,6 +60,14 @@ _Avoid_: login link, sign-in link
 A human-chosen identifier for a User, represented as an Account whose name is the identifier.
 _Avoid_: handle, login name
 
+**Display name**:
+The name a User is shown by, either chosen by the User or asserted by a provider at sign-in. A provider assertion fills an empty display name but never replaces one the User chose.
+_Avoid_: profile name, provider name
+
+**Avatar**:
+A User's display image, referenced by a URL asserted by a provider at sign-in. Signet stores the reference, not the image.
+_Avoid_: profile picture, image
+
 **Second factor**:
 An additional proof required after a first factor before a Session is created.
 _Avoid_: 2FA, two-step verification
@@ -129,7 +137,7 @@ A long-lived credential used only to obtain a new Access token. It is rotated on
 _Avoid_: session token
 
 **OAuth identity**:
-A provider's assertion about a User's external identity: a provider user ID, an email and whether that email is verified.
+A provider's assertion about a User's external identity: a provider user ID, an email and whether that email is verified, plus optional unverified display hints — a display name and an avatar URL — that never affect linking or authorization decisions.
 _Avoid_: profile, user info
 
 **Provider discovery**:
