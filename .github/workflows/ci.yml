@@ -36,7 +36,10 @@ jobs:
         include:
           - go: "1.26"
             primary: false
-          - go: "1.27"
+          # Pinned to the patch, not floating "1.27": setup-go's manifest
+          # lagged at 1.27.4 while govulncheck flagged stdlib fixes that
+          # landed in 1.27.5. Bump deliberately with patch releases.
+          - go: "1.27.5"
             primary: true
     steps:
       - uses: actions/checkout@v7
@@ -115,7 +118,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: "1.27"
+          go-version: "1.27.5"
           cache: true
 
       - name: Vet
@@ -136,7 +139,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27"
+          go-version: "1.27.5"
           cache: true
 
       - uses: actions/setup-node@v4

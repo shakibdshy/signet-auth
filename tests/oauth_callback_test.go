@@ -71,6 +71,167 @@ func TestOAuthCallbackCreatesUserWithVerifiedEmail(t *testing.T) {
 	}
 }
 
+func TestOAuthCallbackStoresProviderDisplayName(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Ada Lovelace",
+		AvatarURL: "https://example.com/ada.png",
+	}}
+	client, store := oauthCallbackClient(t, provider)
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Ada Lovelace" {
+		t.Errorf("User.Name = %q, want the provider display name", result.User.Name)
+	}
+	if result.User.AvatarURL != "https://example.com/ada.png" {
+		t.Errorf("User.AvatarURL = %q, want the provider avatar URL", result.User.AvatarURL)
+	}
+	stored, err := store.UserByID(context.Background(), result.User.ID)
+	if err != nil || stored.Name != "Ada Lovelace" || stored.AvatarURL != "https://example.com/ada.png" {
+		t.Errorf("stored User = (%q, %q) (err %v), want persisted display hints", stored.Name, stored.AvatarURL, err)
+	}
+}
+
+func TestOAuthCallbackBackfillsOnlyEmptyDisplayName(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Provider Name",
+		AvatarURL: "https://example.com/provider.png",
+	}}
+
+	// Empty display name: backfilled from the provider assertion.
+	client, store := oauthCallbackClient(t, provider)
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Provider Name" {
+		t.Errorf("backfilled User.Name = %q, want Provider Name", result.User.Name)
+	}
+	if result.User.AvatarURL != "https://example.com/provider.png" {
+		t.Errorf("backfilled User.AvatarURL = %q, want provider avatar", result.User.AvatarURL)
+	}
+	if stored, _ := store.UserByID(context.Background(), result.User.ID); stored.Name != "Provider Name" || stored.AvatarURL != "https://example.com/provider.png" {
+		t.Errorf("stored User = (%q, %q), want backfill persisted", stored.Name, stored.AvatarURL)
+	}
+
+	// User-chosen display name: never overwritten by the provider assertion.
+	client, store = oauthCallbackClient(t, provider)
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123", Name: "Chosen Name",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err = client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Chosen Name" {
+		t.Errorf("User.Name = %q, want the user-chosen name preserved", result.User.Name)
+	}
+	if stored, _ := store.UserByID(context.Background(), result.User.ID); stored.Name != "Chosen Name" {
+		t.Errorf("stored User.Name = %q, want Chosen Name preserved", stored.Name)
+	}
+
+	// User-chosen avatar: never overwritten by the provider assertion.
+	client, store = oauthCallbackClient(t, provider)
+	seeded := &signet.User{
+		ID: "seed-user", Email: "user@example.com", Name: "Chosen Name",
+		AvatarURL: "https://example.com/chosen.png",
+	}
+	if err := store.CreateUser(context.Background(), seeded); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	result, err = client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.AvatarURL != "https://example.com/chosen.png" {
+		t.Errorf("User.AvatarURL = %q, want the user-chosen avatar preserved", result.User.AvatarURL)
+	}
+}
+
+func TestOAuthCallbackBackfillsWhitespaceOnlyDisplayName(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Provider Name",
+	}}
+	client, _ := oauthCallbackClient(t, provider)
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123", Name: "   ",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Provider Name" {
+		t.Errorf("User.Name = %q, want whitespace treated as empty and backfilled", result.User.Name)
+	}
+}
+
+// failingUpdateStore fails UpdateUser so display-hint backfill persistence
+// errors can be exercised: sign-in must still succeed.
+type failingUpdateStore struct{ *testutil.Store }
+
+func (failingUpdateStore) UpdateUser(_ context.Context, _ *signet.User) error {
+	return errors.New("store unavailable")
+}
+
+func TestOAuthCallbackDisplayHintFailureDoesNotFailSignIn(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Provider Name",
+		AvatarURL: "https://example.com/provider.png",
+	}}
+	cfg := testutil.NewConfig()
+	cfg.Store = failingUpdateStore{testutil.NewStore()}
+	cfg.Mailer = fakeMailer{}
+	cfg.RateLimiter = &testutil.Limiter{Allowed: true}
+	cfg.OAuth = &signet.OAuthConfig{
+		Providers:        []signet.OAuthProvider{provider},
+		RedirectBaseURL:  "https://app.example.com",
+		AllowedRedirects: []string{"https://app.example.com/dashboard"},
+		StateKey:         make([]byte, 32),
+	}
+	client, err := signet.New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil || result.SessionToken == "" {
+		t.Fatalf("OAuthCallback = (%v, %v), want sign-in to succeed despite backfill failure", result, err)
+	}
+	if result.User.Name != "" {
+		t.Errorf("User.Name = %q, want empty when backfill persistence failed", result.User.Name)
+	}
+}
+
 func TestOAuthCallbackAutoLinksExistingUser(t *testing.T) {
 	client, store := oauthCallbackClient(t, fakeOAuthProvider{name: "google"})
 	existing, err := client.SignUp(context.Background(), signet.SignUpInput{Email: "user@example.com", Password: "password123"})
@@ -115,6 +276,63 @@ func TestOAuthCallbackRequiresExplicitLinkForUnverifiedEmail(t *testing.T) {
 		UserID: user.User.ID, LinkToken: result.LinkToken,
 	}); !errors.Is(err, signet.ErrTokenInvalid) {
 		t.Fatalf("replayed link token error = %v, want ErrTokenInvalid", err)
+	}
+}
+
+func TestOAuthLinkBackfillsDisplayHints(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "unverified@example.com", EmailVerified: false,
+		Name: "Provider Name", AvatarURL: "https://example.com/provider.png",
+	}}
+
+	// Empty display fields are filled from the linked provider identity.
+	client, store := oauthCallbackClient(t, provider)
+	user, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "owner@example.com", Password: "password123",
+	})
+	if err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.LinkToken == "" {
+		t.Fatalf("OAuthCallback = (%v, %v), want a link token", result, err)
+	}
+	if err := client.LinkOAuthAccount(context.Background(), signet.LinkOAuthAccountInput{
+		UserID: user.User.ID, LinkToken: result.LinkToken,
+	}); err != nil {
+		t.Fatalf("LinkOAuthAccount: %v", err)
+	}
+	stored, err := store.UserByID(context.Background(), user.User.ID)
+	if err != nil || stored.Name != "Provider Name" || stored.AvatarURL != "https://example.com/provider.png" {
+		t.Errorf("stored User = (%q, %q) (err %v), want link backfilled hints", stored.Name, stored.AvatarURL, err)
+	}
+
+	// User-chosen values are preserved at linking time.
+	client, store = oauthCallbackClient(t, provider)
+	seeded := &signet.User{
+		ID: "seed-owner", Email: "owner@example.com", Name: "Chosen Name",
+		AvatarURL: "https://example.com/chosen.png",
+	}
+	if err := store.CreateUser(context.Background(), seeded); err != nil {
+		t.Fatalf("seed user: %v", err)
+	}
+	result, err = client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.LinkToken == "" {
+		t.Fatalf("OAuthCallback = (%v, %v), want a link token", result, err)
+	}
+	if err := client.LinkOAuthAccount(context.Background(), signet.LinkOAuthAccountInput{
+		UserID: seeded.ID, LinkToken: result.LinkToken,
+	}); err != nil {
+		t.Fatalf("LinkOAuthAccount: %v", err)
+	}
+	stored, err = store.UserByID(context.Background(), seeded.ID)
+	if err != nil || stored.Name != "Chosen Name" || stored.AvatarURL != "https://example.com/chosen.png" {
+		t.Errorf("stored User = (%q, %q) (err %v), want chosen hints preserved", stored.Name, stored.AvatarURL, err)
 	}
 }
 

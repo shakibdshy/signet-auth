@@ -51,15 +51,15 @@ func (s *Store) Migrate(ctx context.Context) error {
 // CreateUser implements the corresponding signet.Store method.
 func (s *Store) CreateUser(ctx context.Context, user *signet.User) error {
 	_, err := s.pool.Exec(ctx,
-		"INSERT INTO signet_users (id, email, email_verified, name, disabled, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-		user.ID, user.Email, user.EmailVerified, user.Name, user.Disabled, user.CreatedAt, user.UpdatedAt)
+		"INSERT INTO signet_users (id, email, email_verified, name, avatar_url, disabled, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+		user.ID, user.Email, user.EmailVerified, user.Name, user.AvatarURL, user.Disabled, user.CreatedAt, user.UpdatedAt)
 	return err
 }
 
 // UserByID implements the corresponding signet.Store method.
 func (s *Store) UserByID(ctx context.Context, id string) (*signet.User, error) {
 	return scanUser(s.pool.QueryRow(ctx,
-		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id = $1", id))
+		"SELECT id, email, email_verified, name, avatar_url, disabled, created_at, updated_at FROM signet_users WHERE id = $1", id))
 }
 
 // UsersByIDs implements the corresponding signet.Store method.
@@ -75,7 +75,7 @@ func (s *Store) UsersByIDs(ctx context.Context, ids []string) (map[string]*signe
 		args[i] = id
 	}
 	rows, err := s.pool.Query(ctx,
-		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id IN ("+
+		"SELECT id, email, email_verified, name, avatar_url, disabled, created_at, updated_at FROM signet_users WHERE id IN ("+
 			strings.Join(placeholders, ", ")+")", args...)
 	if err != nil {
 		return nil, err
@@ -94,14 +94,14 @@ func (s *Store) UsersByIDs(ctx context.Context, ids []string) (map[string]*signe
 // UserByEmail implements the corresponding signet.Store method.
 func (s *Store) UserByEmail(ctx context.Context, email string) (*signet.User, error) {
 	return scanUser(s.pool.QueryRow(ctx,
-		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE email = $1", email))
+		"SELECT id, email, email_verified, name, avatar_url, disabled, created_at, updated_at FROM signet_users WHERE email = $1", email))
 }
 
 // UpdateUser implements the corresponding signet.Store method.
 func (s *Store) UpdateUser(ctx context.Context, user *signet.User) error {
 	tag, err := s.pool.Exec(ctx,
-		"UPDATE signet_users SET email = $1, email_verified = $2, name = $3, disabled = $4, updated_at = $5 WHERE id = $6",
-		user.Email, user.EmailVerified, user.Name, user.Disabled, user.UpdatedAt, user.ID)
+		"UPDATE signet_users SET email = $1, email_verified = $2, name = $3, avatar_url = $4, disabled = $5, updated_at = $6 WHERE id = $7",
+		user.Email, user.EmailVerified, user.Name, user.AvatarURL, user.Disabled, user.UpdatedAt, user.ID)
 	return requireRows(tag.RowsAffected(), err)
 }
 
@@ -245,7 +245,7 @@ type rowScanner interface {
 
 func scanUser(row rowScanner) (*signet.User, error) {
 	var user signet.User
-	err := row.Scan(&user.ID, &user.Email, &user.EmailVerified, &user.Name, &user.Disabled, &user.CreatedAt, &user.UpdatedAt)
+	err := row.Scan(&user.ID, &user.Email, &user.EmailVerified, &user.Name, &user.AvatarURL, &user.Disabled, &user.CreatedAt, &user.UpdatedAt)
 	return &user, mapNoRows(err)
 }
 

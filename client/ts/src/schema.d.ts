@@ -1514,6 +1514,7 @@ export interface components {
             user_agent: string;
         };
         SessionUser: {
+            avatar_url: string;
             /** Format: date-time */
             created_at: string;
             disabled: boolean;
@@ -1577,6 +1578,7 @@ export interface components {
             account_id: string;
         };
         User: {
+            avatar_url: string;
             /** Format: date-time */
             created_at: string;
             disabled: boolean;
@@ -1588,6 +1590,7 @@ export interface components {
             updated_at: string;
         };
         UserInfo: {
+            avatar_url: string;
             disabled: boolean;
             email: string;
             id: string;

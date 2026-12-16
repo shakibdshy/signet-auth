@@ -294,7 +294,7 @@ func (s *Service) ListUsers(ctx context.Context, actorID, sessionToken string) (
 	}
 	users := make([]*core.UserInfo, 0, len(all))
 	for _, user := range all {
-		users = append(users, &core.UserInfo{ID: user.ID, Email: user.Email, Name: user.Name, Disabled: user.Disabled})
+		users = append(users, &core.UserInfo{ID: user.ID, Email: user.Email, Name: user.Name, AvatarURL: user.AvatarURL, Disabled: user.Disabled})
 	}
 	return &core.AdminListUsersResult{Users: users}, nil
 }

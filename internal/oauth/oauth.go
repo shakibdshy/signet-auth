@@ -254,13 +254,19 @@ func (s *Service) linkOrCreateUser(ctx context.Context, identity *core.OAuthIden
 		if err := s.linkAccount(ctx, user, identity); err != nil {
 			return nil, err
 		}
+		s.backfillDisplayHints(ctx, user, identity)
 		return user, nil
 	}
 	if !errors.Is(err, core.ErrNotFound) {
 		return nil, err
 	}
 	now := s.clock.Now()
-	user = &core.User{ID: secret.NewID(), Email: email, EmailVerified: true, CreatedAt: now, UpdatedAt: now}
+	user = &core.User{
+		ID: secret.NewID(), Email: email, EmailVerified: true,
+		Name:      strings.TrimSpace(identity.Name),
+		AvatarURL: strings.TrimSpace(identity.AvatarURL),
+		CreatedAt: now, UpdatedAt: now,
+	}
 	if err := s.store.CreateUser(ctx, user); err != nil {
 		return nil, err
 	}
@@ -290,6 +296,47 @@ func (s *Service) linkAccount(ctx context.Context, user *core.User, identity *co
 	})
 }
 
+// backfillDisplayHints fills empty display fields (name, avatar_url) from a
+// provider assertion. Values the User chose are never overwritten, and a
+// persistence failure is logged but never fails the sign-in: enrichment is
+// best-effort.
+func (s *Service) backfillDisplayHints(ctx context.Context, user *core.User, identity *core.OAuthIdentity) {
+	name := strings.TrimSpace(identity.Name)
+	avatarURL := strings.TrimSpace(identity.AvatarURL)
+	// Re-read so the write below starts from the latest stored row rather
+	// than the snapshot taken at sign-in/link start (a concurrent ban or
+	// rename must not be clobbered by stale values). Failure to re-read
+	// aborts the best-effort enrichment.
+	base := user
+	fresh, err := s.store.UserByID(ctx, user.ID)
+	if err != nil {
+		s.logger.Warn("oauth: backfill display hints", "user_id", user.ID, "error", err)
+		return
+	}
+	if fresh != nil {
+		base = fresh
+	}
+	fillName := strings.TrimSpace(base.Name) == "" && name != ""
+	fillAvatar := strings.TrimSpace(base.AvatarURL) == "" && avatarURL != ""
+	if !fillName && !fillAvatar {
+		*user = *base
+		return
+	}
+	updated := *base
+	if fillName {
+		updated.Name = name
+	}
+	if fillAvatar {
+		updated.AvatarURL = avatarURL
+	}
+	updated.UpdatedAt = s.clock.Now()
+	if err := s.store.UpdateUser(ctx, &updated); err != nil {
+		s.logger.Warn("oauth: backfill display hints", "user_id", user.ID, "error", err)
+		return
+	}
+	*user = updated
+}
+
 // LinkAccount consumes a link token for an authenticated User.
 func (s *Service) LinkAccount(ctx context.Context, in core.LinkOAuthAccountInput) error {
 	var payload linkPayload
@@ -311,6 +358,7 @@ func (s *Service) LinkAccount(ctx context.Context, in core.LinkOAuthAccountInput
 	if err := s.linkAccount(ctx, user, &payload.Identity); err != nil {
 		return err
 	}
+	s.backfillDisplayHints(ctx, user, &payload.Identity)
 	s.logInfo("oauth_link", "user_id", user.ID, "provider", payload.Identity.Provider)
 	return nil
 }

@@ -27,7 +27,7 @@ func newAdminUserStore(pool *pgxpool.Pool) *adminUserStore {
 }
 
 const selectAllUsersForAdmin = `
-SELECT id, email, email_verified, name, disabled, created_at, updated_at
+SELECT id, email, email_verified, name, avatar_url, disabled, created_at, updated_at
 FROM signet_users ORDER BY created_at`
 
 // ListUsersForAdmin backs GET /auth/admin-users. This example reads the
@@ -46,7 +46,7 @@ func (s *adminUserStore) ListUsersForAdmin(ctx context.Context) ([]*signet.User,
 	for rows.Next() {
 		user := &signet.User{}
 		if err := rows.Scan(&user.ID, &user.Email, &user.EmailVerified,
-			&user.Name, &user.Disabled, &user.CreatedAt, &user.UpdatedAt); err != nil {
+			&user.Name, &user.AvatarURL, &user.Disabled, &user.CreatedAt, &user.UpdatedAt); err != nil {
 			return nil, err
 		}
 		users = append(users, user)

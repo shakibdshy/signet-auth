@@ -180,6 +180,7 @@ type userInfoResponse struct {
 	Email         string `json:"email"`
 	EmailVerified bool   `json:"email_verified"`
 	Name          string `json:"name"`
+	Picture       string `json:"picture"`
 }
 
 func (p *Provider) authStyle() string {
@@ -287,12 +288,14 @@ func (p *Provider) exchange(ctx context.Context, code, verifier, redirectURI, no
 	if err != nil {
 		return nil, err
 	}
-	var subject, email string
+	var subject, email, name, avatarURL string
 	var emailVerified bool
 	if verified != nil {
 		subject = verified.Subject
 		email = verified.Email
 		emailVerified = verified.EmailVerified
+		name = strings.TrimSpace(verified.Name)
+		avatarURL = strings.TrimSpace(verified.AvatarURL)
 	}
 	if info != nil {
 		if subject == "" {
@@ -306,13 +309,15 @@ func (p *Provider) exchange(ctx context.Context, code, verifier, redirectURI, no
 		if !emailVerified && info.EmailVerified {
 			emailVerified = true
 		}
+		name = firstNonEmpty(strings.TrimSpace(name), strings.TrimSpace(info.Name))
+		avatarURL = firstNonEmpty(strings.TrimSpace(avatarURL), strings.TrimSpace(info.Picture))
 	}
 	if subject == "" || email == "" {
 		return nil, signet.ErrOAuthEmailNotVerified
 	}
 	return &signet.OAuthIdentity{
 		Provider: p.cfg.ProviderID, ProviderUserID: subject,
-		Email: email, EmailVerified: emailVerified,
+		Email: email, EmailVerified: emailVerified, Name: name, AvatarURL: avatarURL,
 	}, nil
 }
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/shakibdshy/signet-auth"
 	"golang.org/x/oauth2"
@@ -79,7 +80,10 @@ func (p Provider) Exchange(ctx context.Context, code, verifier, redirectURI stri
 		return nil, fmt.Errorf("signet/oauth/github: user: %w", err)
 	}
 	var user struct {
-		ID int64 `json:"id"`
+		ID        int64  `json:"id"`
+		Login     string `json:"login"`
+		Name      string `json:"name"`
+		AvatarURL string `json:"avatar_url"`
 	}
 	err = func() error {
 		defer func() { _ = resp.Body.Close() }()
@@ -109,6 +113,10 @@ func (p Provider) Exchange(ctx context.Context, code, verifier, redirectURI stri
 	}
 	identity := &signet.OAuthIdentity{
 		Provider: "github", ProviderUserID: strconv.FormatInt(user.ID, 10),
+		// GitHub's name is nullable; the login is always present and is the
+		// fallback display name.
+		Name:      firstNonEmpty(strings.TrimSpace(user.Name), strings.TrimSpace(user.Login)),
+		AvatarURL: strings.TrimSpace(user.AvatarURL),
 	}
 	for _, email := range emails {
 		if email.Primary {

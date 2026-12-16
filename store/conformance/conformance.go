@@ -42,12 +42,15 @@ func testUsers(t *testing.T, store signet.Store) {
 	if _, err := store.UserByEmail(ctx, "missing@example.com"); !errors.Is(err, signet.ErrNotFound) {
 		t.Fatalf("UserByEmail(missing) error = %v, want ErrNotFound", err)
 	}
-	user := &signet.User{ID: "user-1", Email: "user@example.com", Name: "Ada", CreatedAt: now, UpdatedAt: now}
+	user := &signet.User{
+		ID: "user-1", Email: "user@example.com", Name: "Ada",
+		AvatarURL: "https://example.com/ada.png", CreatedAt: now, UpdatedAt: now,
+	}
 	if err := store.CreateUser(ctx, user); err != nil {
 		t.Fatalf("CreateUser: %v", err)
 	}
 	got, err := store.UserByID(ctx, user.ID)
-	if err != nil || got.Email != user.Email || got.Name != user.Name {
+	if err != nil || got.Email != user.Email || got.Name != user.Name || got.AvatarURL != user.AvatarURL {
 		t.Fatalf("UserByID = (%v, %v)", got, err)
 	}
 	gotByEmail, err := store.UserByEmail(ctx, user.Email)
@@ -55,11 +58,12 @@ func testUsers(t *testing.T, store signet.Store) {
 		t.Fatalf("UserByEmail = (%v, %v)", gotByEmail, err)
 	}
 	got.Name = "Grace"
+	got.AvatarURL = "https://example.com/grace.png"
 	if err := store.UpdateUser(ctx, got); err != nil {
 		t.Fatalf("UpdateUser: %v", err)
 	}
 	updated, err := store.UserByID(ctx, user.ID)
-	if err != nil || updated.Name != "Grace" {
+	if err != nil || updated.Name != "Grace" || updated.AvatarURL != "https://example.com/grace.png" {
 		t.Fatalf("after UpdateUser = (%v, %v)", updated, err)
 	}
 	if got, err := store.UsersByIDs(ctx, nil); err != nil || len(got) != 0 {
@@ -69,7 +73,8 @@ func testUsers(t *testing.T, store signet.Store) {
 	if err != nil {
 		t.Fatalf("UsersByIDs: %v", err)
 	}
-	if len(batch) != 1 || batch[user.ID] == nil || batch[user.ID].Name != "Grace" {
+	if len(batch) != 1 || batch[user.ID] == nil || batch[user.ID].Name != "Grace" ||
+		batch[user.ID].AvatarURL != "https://example.com/grace.png" {
 		t.Fatalf("UsersByIDs = %v, want only the existing User", batch)
 	}
 	if err := store.DeleteUser(ctx, user.ID); err != nil {

@@ -92,8 +92,9 @@ func TestUpdateUser(t *testing.T) {
 	ctx := context.Background()
 	updated, err := client.UpdateUser(ctx, signet.UpdateUserInput{
 		UserID: userID, SessionToken: token, Name: "Ada",
+		AvatarURL: "https://example.com/ada.png",
 	})
-	if err != nil || updated.Name != "Ada" {
+	if err != nil || updated.Name != "Ada" || updated.AvatarURL != "https://example.com/ada.png" {
 		t.Fatalf("updated = %+v err = %v", updated, err)
 	}
 	if _, err := client.UpdateUser(ctx, signet.UpdateUserInput{

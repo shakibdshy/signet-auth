@@ -18,7 +18,7 @@ func TestProviderImplementsContractAndMapsVerifiedEmail(t *testing.T) {
 		case "/token":
 			_, _ = fmt.Fprint(w, `{"access_token":"tok","token_type":"Bearer","expires_in":3600}`)
 		case "/user":
-			_, _ = fmt.Fprint(w, `{"id":12345,"login":"octocat"}`)
+			_, _ = fmt.Fprint(w, `{"id":12345,"login":"octocat","name":"Mona Lisa","avatar_url":"https://example.com/mona.png"}`)
 		case "/emails":
 			_, _ = fmt.Fprint(w, `[{"email":"other@example.com","primary":false,"verified":true},{"email":"user@example.com","primary":true,"verified":true}]`)
 		default:
@@ -45,6 +45,12 @@ func TestProviderImplementsContractAndMapsVerifiedEmail(t *testing.T) {
 		identity.Email != "user@example.com" || !identity.EmailVerified {
 		t.Errorf("identity = %+v", identity)
 	}
+	if identity.Name != "Mona Lisa" {
+		t.Errorf("identity.Name = %q, want the GitHub display name", identity.Name)
+	}
+	if identity.AvatarURL != "https://example.com/mona.png" {
+		t.Errorf("identity.AvatarURL = %q, want the GitHub avatar URL", identity.AvatarURL)
+	}
 }
 
 func TestProviderTreatsUnverifiedEmailAsUnverified(t *testing.T) {
@@ -54,7 +60,7 @@ func TestProviderTreatsUnverifiedEmailAsUnverified(t *testing.T) {
 		case "/token":
 			_, _ = fmt.Fprint(w, `{"access_token":"tok","token_type":"Bearer"}`)
 		case "/user":
-			_, _ = fmt.Fprint(w, `{"id":12345}`)
+			_, _ = fmt.Fprint(w, `{"id":12345,"login":"octocat","name":null}`)
 		case "/emails":
 			_, _ = fmt.Fprint(w, `[{"email":"user@example.com","primary":true,"verified":false}]`)
 		default:
@@ -74,5 +80,8 @@ func TestProviderTreatsUnverifiedEmailAsUnverified(t *testing.T) {
 	}
 	if identity.EmailVerified {
 		t.Error("unverified primary email must not be reported as verified")
+	}
+	if identity.Name != "octocat" {
+		t.Errorf("identity.Name = %q, want login fallback when display name is null", identity.Name)
 	}
 }

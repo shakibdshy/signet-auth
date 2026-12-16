@@ -21,6 +21,7 @@ type User struct {
 	Email         string    `json:"email"`
 	EmailVerified bool      `json:"email_verified"`
 	Name          string    `json:"name"`
+	AvatarURL     string    `json:"avatar_url"`
 	Disabled      bool      `json:"disabled"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
@@ -626,6 +627,7 @@ type UpdateUserInput struct {
 	UserID       string `json:"user_id"`
 	SessionToken string `json:"-"`
 	Name         string `json:"name"`
+	AvatarURL    string `json:"avatar_url"`
 }
 
 // SetPasswordInput sets an initial password for a User without one.
@@ -852,10 +854,11 @@ type AdminListUsersResult struct {
 
 // UserInfo is a safe representation of a User.
 type UserInfo struct {
-	ID       string `json:"id"`
-	Email    string `json:"email"`
-	Name     string `json:"name"`
-	Disabled bool   `json:"disabled"`
+	ID        string `json:"id"`
+	Email     string `json:"email"`
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatar_url"`
+	Disabled  bool   `json:"disabled"`
 }
 
 // SessionUser is the safe representation of the User behind the current
@@ -866,6 +869,7 @@ type SessionUser struct {
 	Email         string    `json:"email"`
 	EmailVerified bool      `json:"email_verified"`
 	Name          string    `json:"name"`
+	AvatarURL     string    `json:"avatar_url"`
 	Disabled      bool      `json:"disabled"`
 	Username      string    `json:"username"`
 	CreatedAt     time.Time `json:"created_at"`
@@ -1102,6 +1106,14 @@ type OAuthIdentity struct {
 	ProviderUserID string
 	Email          string
 	EmailVerified  bool
+	// Name is an unverified display hint (a provider-asserted display
+	// name), never a trust signal: it must not influence linking or
+	// authorization. Empty when the provider supplies none.
+	Name string
+	// AvatarURL is an unverified display hint (a provider-asserted avatar
+	// URL), subject to the same never-trust rule as Name. Empty when the
+	// provider supplies none.
+	AvatarURL string
 }
 
 // OAuthProvider is the contract an external identity provider implements.

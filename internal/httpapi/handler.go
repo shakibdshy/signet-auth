@@ -1515,7 +1515,8 @@ func (h *Handler) handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, &core.SessionUser{
 		ID: user.ID, Email: user.Email, EmailVerified: user.EmailVerified, Name: user.Name,
-		Disabled: user.Disabled, Username: username, CreatedAt: user.CreatedAt, UpdatedAt: user.UpdatedAt,
+		AvatarURL: user.AvatarURL,
+		Disabled:  user.Disabled, Username: username, CreatedAt: user.CreatedAt, UpdatedAt: user.UpdatedAt,
 	})
 }
 

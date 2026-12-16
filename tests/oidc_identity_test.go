@@ -42,6 +42,7 @@ func newOIDCFixture(t *testing.T) *oidcFixture {
 	f := &oidcFixture{key: key, sendToken: true}
 	f.userInfo = map[string]any{
 		"sub": "user-1", "email": "user@example.com", "email_verified": true, "name": "Ada",
+		"picture": "https://example.com/userinfo.png",
 	}
 	f.jwks = map[string]any{"keys": []any{map[string]any{
 		"kty": "RSA", "kid": "test-key", "alg": "RS256",
@@ -173,6 +174,8 @@ func (f *oidcFixture) signIn(t *testing.T, client *signet.Client) (*signet.OAuth
 func TestOIDCIdentityVerifiedIDToken(t *testing.T) {
 	f := newOIDCFixture(t)
 	defer f.server.Close()
+	f.claims["name"] = "Token Ada"
+	f.claims["picture"] = "https://example.com/token.png"
 	provider, err := oidc.NewProvider(context.Background(), f.providerConfig())
 	if err != nil {
 		t.Fatalf("NewProvider: %v", err)
@@ -184,6 +187,13 @@ func TestOIDCIdentityVerifiedIDToken(t *testing.T) {
 	}
 	if result.User.Email != "user@example.com" || result.User.EmailVerified != true {
 		t.Fatalf("user = %+v", result.User)
+	}
+	// The verified ID token's name claim wins over the userinfo name.
+	if result.User.Name != "Token Ada" {
+		t.Fatalf("user.Name = %q, want the verified name claim", result.User.Name)
+	}
+	if result.User.AvatarURL != "https://example.com/token.png" {
+		t.Fatalf("user.AvatarURL = %q, want the verified picture claim", result.User.AvatarURL)
 	}
 	// The generic OIDC provider is named acme, but the sign-in method is the
 	// canonical generic oauth value, not the provider name.
@@ -233,6 +243,30 @@ func TestOIDCIdentityUserInfoFallback(t *testing.T) {
 	if result.User.Email != "user@example.com" || !result.User.EmailVerified {
 		t.Fatalf("user = %+v", result.User)
 	}
+	if result.User.Name != "Ada" {
+		t.Fatalf("user.Name = %q, want the userinfo name", result.User.Name)
+	}
+	if result.User.AvatarURL != "https://example.com/userinfo.png" {
+		t.Fatalf("user.AvatarURL = %q, want the userinfo picture", result.User.AvatarURL)
+	}
+}
+
+func TestOIDCIdentityWhitespaceTokenNameFallsBackToUserInfo(t *testing.T) {
+	f := newOIDCFixture(t)
+	defer f.server.Close()
+	f.claims["name"] = "   "
+	provider, err := oidc.NewProvider(context.Background(), f.providerConfig())
+	if err != nil {
+		t.Fatalf("NewProvider: %v", err)
+	}
+	client := f.client(t, provider)
+	result, err := f.signIn(t, client)
+	if err != nil {
+		t.Fatalf("OAuthCallback: %v", err)
+	}
+	if result.User.Name != "Ada" {
+		t.Fatalf("user.Name = %q, want userinfo fallback when the token name is whitespace", result.User.Name)
+	}
 }
 
 func TestOIDCIdentityJWKSFailureIsHardError(t *testing.T) {
@@ -270,6 +304,8 @@ func TestOIDCIdentityVerifiedTokenAlone(t *testing.T) {
 	f := newOIDCFixture(t)
 	defer f.server.Close()
 	f.omitUserInfo = true
+	f.claims["name"] = "  Token Ada  "
+	f.claims["picture"] = "  https://example.com/token.png  "
 	provider, err := oidc.NewProvider(context.Background(), f.providerConfig())
 	if err != nil {
 		t.Fatalf("NewProvider: %v", err)
@@ -281,6 +317,9 @@ func TestOIDCIdentityVerifiedTokenAlone(t *testing.T) {
 	}
 	if result.User.Email != "user@example.com" || !result.User.EmailVerified {
 		t.Fatalf("user = %+v", result.User)
+	}
+	if result.User.Name != "Token Ada" || result.User.AvatarURL != "https://example.com/token.png" {
+		t.Fatalf("user = (%q, %q), want trimmed token-only hints", result.User.Name, result.User.AvatarURL)
 	}
 }
 

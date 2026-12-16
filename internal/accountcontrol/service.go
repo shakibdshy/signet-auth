@@ -61,12 +61,15 @@ func (s *Service) UpdateUser(ctx context.Context, in core.UpdateUserInput) (*cor
 	if strings.TrimSpace(in.Name) != "" {
 		user.Name = in.Name
 	}
+	if avatarURL := strings.TrimSpace(in.AvatarURL); avatarURL != "" {
+		user.AvatarURL = avatarURL
+	}
 	user.UpdatedAt = s.deps.Config.Clock.Now()
 	if err := s.deps.Store.UpdateUser(ctx, user); err != nil {
 		return nil, err
 	}
 	s.emit(ctx, audit.UserUpdated, user.ID)
-	return &core.UserInfo{ID: user.ID, Email: user.Email, Name: user.Name, Disabled: user.Disabled}, nil
+	return &core.UserInfo{ID: user.ID, Email: user.Email, Name: user.Name, AvatarURL: user.AvatarURL, Disabled: user.Disabled}, nil
 }
 
 // SetPassword creates a credential Account for a User who does not have one.
