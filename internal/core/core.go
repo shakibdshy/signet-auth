@@ -1102,6 +1102,10 @@ type OAuthIdentity struct {
 	ProviderUserID string
 	Email          string
 	EmailVerified  bool
+	// Name is an unverified display hint (the provider profile's display
+	// name), never a trust signal: it must not influence linking or
+	// authorization. Empty when the provider supplies none.
+	Name string
 }
 
 // OAuthProvider is the contract an external identity provider implements.

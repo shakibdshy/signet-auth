@@ -71,6 +71,74 @@ func TestOAuthCallbackCreatesUserWithVerifiedEmail(t *testing.T) {
 	}
 }
 
+func TestOAuthCallbackStoresProviderDisplayName(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Ada Lovelace",
+	}}
+	client, store := oauthCallbackClient(t, provider)
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Ada Lovelace" {
+		t.Errorf("User.Name = %q, want the provider display name", result.User.Name)
+	}
+	stored, err := store.UserByID(context.Background(), result.User.ID)
+	if err != nil || stored.Name != "Ada Lovelace" {
+		t.Errorf("stored User.Name = %q (err %v), want persisted display name", stored.Name, err)
+	}
+}
+
+func TestOAuthCallbackBackfillsOnlyEmptyDisplayName(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Provider Name",
+	}}
+
+	// Empty display name: backfilled from the provider assertion.
+	client, store := oauthCallbackClient(t, provider)
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Provider Name" {
+		t.Errorf("backfilled User.Name = %q, want Provider Name", result.User.Name)
+	}
+	if stored, _ := store.UserByID(context.Background(), result.User.ID); stored.Name != "Provider Name" {
+		t.Errorf("stored User.Name = %q, want backfill persisted", stored.Name)
+	}
+
+	// User-chosen display name: never overwritten by the provider assertion.
+	client, store = oauthCallbackClient(t, provider)
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123", Name: "Chosen Name",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err = client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Chosen Name" {
+		t.Errorf("User.Name = %q, want the user-chosen name preserved", result.User.Name)
+	}
+	if stored, _ := store.UserByID(context.Background(), result.User.ID); stored.Name != "Chosen Name" {
+		t.Errorf("stored User.Name = %q, want Chosen Name preserved", stored.Name)
+	}
+}
+
 func TestOAuthCallbackAutoLinksExistingUser(t *testing.T) {
 	client, store := oauthCallbackClient(t, fakeOAuthProvider{name: "google"})
 	existing, err := client.SignUp(context.Background(), signet.SignUpInput{Email: "user@example.com", Password: "password123"})
