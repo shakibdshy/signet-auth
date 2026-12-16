@@ -21,6 +21,7 @@ coverage.*
 # Local environment
 .env
 .env.*
+!.env.example
 
 # Go workspace files
 go.work

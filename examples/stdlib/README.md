@@ -34,6 +34,30 @@ the latter creates the example's organization and membership tables.
 | `CSRF_KEY` | persistent base64 CSRF key, `openssl rand -base64 32` | random per boot (development only) |
 | `DEMO_MODE` | `true` captures email in a demo inbox instead of a mail provider | off (console mailer) |
 | `SIGNET_ADMIN_EMAIL` | email of the User who receives the demo `admin` role, unlocking the admin-management endpoints | unset (admin routes 403 for everyone) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth credentials; both set enables Google sign-in | unset (Google disabled) |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth credentials; both set enables GitHub sign-in | unset (GitHub disabled) |
+| `SIGNET_OAUTH_STATE_KEY` | base64 key sealing OAuth state, exactly 32 bytes (`openssl rand -base64 32`) | required when a provider is enabled |
+| `SIGNET_OAUTH_REDIRECT_BASE_URL` | override for the provider callback base | `APP_URL` + `/auth` |
+| `SIGNET_OAUTH_ALLOWED_REDIRECTS` | comma-separated exact post-login URLs for the frontend | `<SIGNET_FRONTEND_URL>/auth/callback` |
+| `SIGNET_FRONTEND_URL` | origin of an external frontend project (sets the default allowed redirect) | `APP_URL` |
+| `SIGNET_CORS_ORIGINS` | comma-separated browser origins allowed by the demo's CORS middleware | unset (no CORS headers) |
+
+### Local `.env` file
+
+Go itself reads only the process environment (`os.Getenv`) — there is no
+built-in `.env` loading as in Node. For local development this example
+ships a tiny stdlib loader (`envfile.go`): copy the template and fill it in,
+then `go run .` as usual.
+
+```sh
+cp .env.example .env   # .env is gitignored; never commit real secrets
+```
+
+A variable already set in your shell or by the host always wins over the
+file, and a missing `.env` is fine. On a deployed host (Render and friends)
+there is no `.env` file at all: set the same names in the host's
+**Environment** settings (dashboard or IaC `envVars`), which is where
+production secrets belong — the loader is a no-op there.
 
 ### Demo inbox
 
@@ -213,6 +237,99 @@ deployment (`openssl rand -base64 32`):
 | Variable | Meaning |
 | --- | --- |
 | `TOTP_KEY` | Persistent base64 key encrypting TOTP secrets at rest; regenerating it makes existing enrollments undecryptable |
+
+## Google and GitHub sign-in
+
+Each provider is enabled by its credential pair alone; there is no code
+switch. Set both `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` or both
+`GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` (in the deployment's secret
+store, never in git) plus `SIGNET_OAUTH_STATE_KEY`, and the boot log prints
+`oauth providers enabled: google, github`. Setting exactly one half of a
+pair, or a missing/short state key, fails startup with the variable name —
+a half-configured provider must not fail silently at the first sign-in.
+With no provider configured `/auth/oauth/start` answers 404, as before.
+
+Register this exact callback URL with each provider — `<APP_URL>` is the
+*deployed backend* origin, not the frontend:
+
+```text
+https://<deployed-backend-origin>/auth/oauth/callback
+http://localhost:8080/auth/oauth/callback        (local development)
+```
+
+Signet appends `/oauth/callback` to `RedirectBaseURL` itself, so the
+example derives that base as `APP_URL + /auth`; the registered URL above is
+the result. Google allows several redirect URIs on one OAuth client, and
+GitHub allows up to 10 callback URLs per OAuth app (**Add callback URL**),
+so the localhost URL can be a second entry — no second app needed. Create
+the credentials at the providers' own pages:
+[Google Cloud Console → create OAuth client](https://console.cloud.google.com/apis/credentials/oauthclient)
+· [GitHub → register a new OAuth application](https://github.com/settings/applications/new).
+Full walkthroughs: [Google](https://go-signet-auth.vercel.app/docs/google) ·
+[GitHub](https://go-signet-auth.vercel.app/docs/github).
+
+### Contract for the frontend project
+
+Signet owns `GET /auth/oauth/callback` — the frontend never implements it.
+The frontend's whole job is start → redirect → land:
+
+```ts
+import { createSignetClient } from '@shakibdshy/signet-auth-client';
+
+// baseURL MUST be the backend origin plus the /auth mount prefix.
+const auth = createSignetClient({ baseURL: 'https://<backend-origin>/auth' });
+
+// provider is "google" or "github" (whatever the backend enabled).
+// redirect is sent through byte-for-byte: it must exactly equal an entry
+// in SIGNET_OAUTH_ALLOWED_REDIRECTS, or the default
+// <SIGNET_FRONTEND_URL>/auth/callback.
+const { url } = await auth.oauthStart({
+  provider: 'google',
+  redirect: 'https://<frontend-origin>/auth/callback',
+});
+window.location.assign(url);
+```
+
+On the callback Signet verifies the identity, sets the session cookie and
+302-redirects to that `redirect` URL. The landing page then reads the
+session normally (`GET /auth/session`, or `useSession()` from
+`@shakibdshy/signet-auth-react`). Two failure shapes to handle: errors
+(expired state after 10 minutes, provider refusal, account conflict) come
+back as a JSON error document at the callback URL instead of a redirect —
+send the user back to start over; and when the provider email is
+unverified the redirect carries `?link_token=…` instead of a session,
+which the backend consumes via `LinkOAuthAccount` after the user signs in
+by another method and confirms linking (see the
+[OAuth guide](https://go-signet-auth.vercel.app/docs/oauth)).
+
+### Frontend on another origin
+
+Signet issues `SameSite=Lax` cookies, sends no CORS headers by default,
+and its CSRF guard rejects cross-origin state-changing requests that carry
+a session (`Origin` / `Sec-Fetch-Site` must be same-origin). The supported
+topology is therefore **one origin in the browser**: serve the frontend
+from the API origin or proxy `/auth` to this backend. For the external
+frontend project, a dev-server proxy is the usual setup — Next.js:
+
+```js
+// next.config.js — frontend calls /auth/* same-origin; Next proxies it.
+async rewrites() {
+  return [{ source: '/auth/:path*', destination: 'https://<backend-origin>/auth/:path*' }];
+}
+```
+
+…with `baseURL: '/auth'` in the client, and Vite's `server.proxy` likewise
+for `/auth`. With the proxy, `SIGNET_FRONTEND_URL` is the public frontend
+origin only so the default allowed redirect and email links point at it.
+
+`SIGNET_CORS_ORIGINS` exists for narrower demo use (e.g. calling
+`oauthStart` from `http://localhost:3000` without a proxy): the example
+then answers preflight and stamps credentialed CORS headers for exactly
+those origins. Be clear about its limit — CORS makes the *anonymous*
+endpoints reachable cross-origin, but a `SameSite=Lax` session cookie is
+still withheld on cross-site requests and cross-origin POSTs still fail
+the CSRF guard, so it is not a substitute for the same-origin proxy in
+production.
 
 ## Admin management
 

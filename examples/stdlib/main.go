@@ -132,6 +132,14 @@ func passkeyOrigins(appURL string) []string {
 }
 
 func main() {
+	// Local development: pick up a .env file when one is present (see
+	// envfile.go and .env.example). Deployed hosts inject real environment
+	// variables and ship no file, and variables already in the process
+	// environment always win over the file, so this is a no-op there. It
+	// must run before the first os.Getenv call below.
+	if err := loadDotEnv(".env"); err != nil {
+		log.Printf("warning: load .env: %v", err)
+	}
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, databaseURL())
 	if err != nil {
@@ -225,6 +233,26 @@ func main() {
 	// arrive encrypted with TOTPKey — so keep TOTP_KEY stable across boots.
 	cfg.TOTPStore = totpStore
 	cfg.TOTPKey = totpKey()
+	// OAuth sign-in with Google and/or GitHub, enabled per provider by its
+	// GOOGLE_* / GITHUB_* credential pair (see oauth.go for the full env
+	// list). Unset credentials leave cfg.OAuth nil and the endpoints answer
+	// 404; a half-set pair or a missing/short SIGNET_OAUTH_STATE_KEY fails
+	// startup instead of failing the first sign-in. The callback URL
+	// registered with each provider is <APP_URL>/auth/oauth/callback:
+	// Signet appends /oauth/callback to RedirectBaseURL, which oauthConfig
+	// therefore derives as APP_URL + PathPrefix.
+	oauthCfg, err := oauthConfig(cfg.AppURL, cfg.PathPrefix)
+	if err != nil {
+		log.Fatal(err)
+	}
+	cfg.OAuth = oauthCfg
+	if oauthCfg != nil {
+		names := make([]string, 0, len(oauthCfg.Providers))
+		for _, provider := range oauthCfg.Providers {
+			names = append(names, provider.Name())
+		}
+		log.Printf("oauth providers enabled: %s", strings.Join(names, ", "))
+	}
 	auth, err := signet.New(cfg)
 	if err != nil {
 		log.Fatal(err)
@@ -251,8 +279,11 @@ func main() {
 	})))
 	log.Println("listening on :" + port)
 	server := &http.Server{
-		Addr:              ":" + port,
-		Handler:           mux,
+		Addr: ":" + port,
+		// SIGNET_CORS_ORIGINS opts into CORS for a frontend served from
+		// another origin (the external frontend project); unset, requests
+		// pass through with no CORS headers, the library default.
+		Handler:           corsMiddleware(corsOrigins(), mux),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Fatal(server.ListenAndServe())
