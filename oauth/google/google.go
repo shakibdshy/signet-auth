@@ -40,7 +40,7 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
-func nonEmpty(values ...string) []string {
+func trimmedNonEmpty(values ...string) []string {
 	out := make([]string, 0, len(values))
 	for _, value := range values {
 		if trimmed := strings.TrimSpace(value); trimmed != "" {
@@ -101,7 +101,7 @@ func (p Provider) Exchange(ctx context.Context, code, verifier, redirectURI stri
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return nil, fmt.Errorf("signet/oauth/google: decode userinfo: %w", err)
 	}
-	name := firstNonEmpty(info.Name, strings.Join(nonEmpty(info.GivenName, info.FamilyName), " "))
+	name := firstNonEmpty(strings.TrimSpace(info.Name), strings.Join(trimmedNonEmpty(info.GivenName, info.FamilyName), " "))
 	return &signet.OAuthIdentity{
 		Provider: "google", ProviderUserID: info.Sub,
 		Email: info.Email, EmailVerified: info.EmailVerified,

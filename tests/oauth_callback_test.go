@@ -166,6 +166,72 @@ func TestOAuthCallbackBackfillsOnlyEmptyDisplayName(t *testing.T) {
 	}
 }
 
+func TestOAuthCallbackBackfillsWhitespaceOnlyDisplayName(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Provider Name",
+	}}
+	client, _ := oauthCallbackClient(t, provider)
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123", Name: "   ",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil {
+		t.Fatalf("OAuthCallback = (%v, %v)", result, err)
+	}
+	if result.User.Name != "Provider Name" {
+		t.Errorf("User.Name = %q, want whitespace treated as empty and backfilled", result.User.Name)
+	}
+}
+
+// failingUpdateStore fails UpdateUser so display-hint backfill persistence
+// errors can be exercised: sign-in must still succeed.
+type failingUpdateStore struct{ *testutil.Store }
+
+func (failingUpdateStore) UpdateUser(_ context.Context, _ *signet.User) error {
+	return errors.New("store unavailable")
+}
+
+func TestOAuthCallbackDisplayHintFailureDoesNotFailSignIn(t *testing.T) {
+	provider := fakeOAuthProvider{name: "google", identity: &signet.OAuthIdentity{
+		Provider: "google", ProviderUserID: "provider-user",
+		Email: "user@example.com", EmailVerified: true, Name: "Provider Name",
+		AvatarURL: "https://example.com/provider.png",
+	}}
+	cfg := testutil.NewConfig()
+	cfg.Store = failingUpdateStore{testutil.NewStore()}
+	cfg.Mailer = fakeMailer{}
+	cfg.RateLimiter = &testutil.Limiter{Allowed: true}
+	cfg.OAuth = &signet.OAuthConfig{
+		Providers:        []signet.OAuthProvider{provider},
+		RedirectBaseURL:  "https://app.example.com",
+		AllowedRedirects: []string{"https://app.example.com/dashboard"},
+		StateKey:         make([]byte, 32),
+	}
+	client, err := signet.New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	if _, err := client.SignUp(context.Background(), signet.SignUpInput{
+		Email: "user@example.com", Password: "password123",
+	}); err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	result, err := client.OAuthCallback(context.Background(), signet.OAuthCallbackInput{
+		Code: "code", State: startOAuth(t, client),
+	})
+	if err != nil || result.User == nil || result.SessionToken == "" {
+		t.Fatalf("OAuthCallback = (%v, %v), want sign-in to succeed despite backfill failure", result, err)
+	}
+	if result.User.Name != "" {
+		t.Errorf("User.Name = %q, want empty when backfill persistence failed", result.User.Name)
+	}
+}
+
 func TestOAuthCallbackAutoLinksExistingUser(t *testing.T) {
 	client, store := oauthCallbackClient(t, fakeOAuthProvider{name: "google"})
 	existing, err := client.SignUp(context.Background(), signet.SignUpInput{Email: "user@example.com", Password: "password123"})

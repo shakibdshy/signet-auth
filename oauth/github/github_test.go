@@ -46,7 +46,7 @@ func TestProviderImplementsContractAndMapsVerifiedEmail(t *testing.T) {
 		t.Errorf("identity = %+v", identity)
 	}
 	if identity.Name != "Mona Lisa" {
-		t.Errorf("identity.Name = %q, want the GitHub profile name", identity.Name)
+		t.Errorf("identity.Name = %q, want the GitHub display name", identity.Name)
 	}
 	if identity.AvatarURL != "https://example.com/mona.png" {
 		t.Errorf("identity.AvatarURL = %q, want the GitHub avatar URL", identity.AvatarURL)
@@ -82,6 +82,6 @@ func TestProviderTreatsUnverifiedEmailAsUnverified(t *testing.T) {
 		t.Error("unverified primary email must not be reported as verified")
 	}
 	if identity.Name != "octocat" {
-		t.Errorf("identity.Name = %q, want login fallback when profile name is null", identity.Name)
+		t.Errorf("identity.Name = %q, want login fallback when display name is null", identity.Name)
 	}
 }

@@ -1105,13 +1105,13 @@ type OAuthIdentity struct {
 	ProviderUserID string
 	Email          string
 	EmailVerified  bool
-	// Name is an unverified display hint (the provider profile's display
+	// Name is an unverified display hint (a provider-asserted display
 	// name), never a trust signal: it must not influence linking or
 	// authorization. Empty when the provider supplies none.
 	Name string
-	// AvatarURL is an unverified display hint (the provider-hosted profile
-	// image URL), subject to the same never-trust rule as Name. Empty when
-	// the provider supplies none.
+	// AvatarURL is an unverified display hint (a provider-asserted avatar
+	// URL), subject to the same never-trust rule as Name. Empty when the
+	// provider supplies none.
 	AvatarURL string
 }
 

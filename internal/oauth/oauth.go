@@ -303,8 +303,8 @@ func (s *Service) linkAccount(ctx context.Context, user *core.User, identity *co
 func (s *Service) backfillDisplayHints(ctx context.Context, user *core.User, identity *core.OAuthIdentity) {
 	name := strings.TrimSpace(identity.Name)
 	avatarURL := strings.TrimSpace(identity.AvatarURL)
-	fillName := user.Name == "" && name != ""
-	fillAvatar := user.AvatarURL == "" && avatarURL != ""
+	fillName := strings.TrimSpace(user.Name) == "" && name != ""
+	fillAvatar := strings.TrimSpace(user.AvatarURL) == "" && avatarURL != ""
 	if !fillName && !fillAvatar {
 		return
 	}

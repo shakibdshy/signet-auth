@@ -251,6 +251,24 @@ func TestOIDCIdentityUserInfoFallback(t *testing.T) {
 	}
 }
 
+func TestOIDCIdentityWhitespaceTokenNameFallsBackToUserInfo(t *testing.T) {
+	f := newOIDCFixture(t)
+	defer f.server.Close()
+	f.claims["name"] = "   "
+	provider, err := oidc.NewProvider(context.Background(), f.providerConfig())
+	if err != nil {
+		t.Fatalf("NewProvider: %v", err)
+	}
+	client := f.client(t, provider)
+	result, err := f.signIn(t, client)
+	if err != nil {
+		t.Fatalf("OAuthCallback: %v", err)
+	}
+	if result.User.Name != "Ada" {
+		t.Fatalf("user.Name = %q, want userinfo fallback when the token name is whitespace", result.User.Name)
+	}
+}
+
 func TestOIDCIdentityJWKSFailureIsHardError(t *testing.T) {
 	f := newOIDCFixture(t)
 	defer f.server.Close()

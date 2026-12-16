@@ -309,12 +309,8 @@ func (p *Provider) exchange(ctx context.Context, code, verifier, redirectURI, no
 		if !emailVerified && info.EmailVerified {
 			emailVerified = true
 		}
-		if name == "" {
-			name = info.Name
-		}
-		if avatarURL == "" {
-			avatarURL = info.Picture
-		}
+		name = firstNonEmpty(strings.TrimSpace(name), strings.TrimSpace(info.Name))
+		avatarURL = firstNonEmpty(strings.TrimSpace(avatarURL), strings.TrimSpace(info.Picture))
 	}
 	if subject == "" || email == "" {
 		return nil, signet.ErrOAuthEmailNotVerified
