@@ -96,6 +96,7 @@ func (p Provider) Exchange(ctx context.Context, code, verifier, redirectURI stri
 		Name          string `json:"name"`
 		GivenName     string `json:"given_name"`
 		FamilyName    string `json:"family_name"`
+		Picture       string `json:"picture"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return nil, fmt.Errorf("signet/oauth/google: decode userinfo: %w", err)
@@ -104,6 +105,7 @@ func (p Provider) Exchange(ctx context.Context, code, verifier, redirectURI stri
 	return &signet.OAuthIdentity{
 		Provider: "google", ProviderUserID: info.Sub,
 		Email: info.Email, EmailVerified: info.EmailVerified,
-		Name: strings.TrimSpace(name),
+		Name:      strings.TrimSpace(name),
+		AvatarURL: strings.TrimSpace(info.Picture),
 	}, nil
 }

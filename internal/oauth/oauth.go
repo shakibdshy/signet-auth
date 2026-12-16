@@ -254,7 +254,7 @@ func (s *Service) linkOrCreateUser(ctx context.Context, identity *core.OAuthIden
 		if err := s.linkAccount(ctx, user, identity); err != nil {
 			return nil, err
 		}
-		s.backfillDisplayName(ctx, user, identity.Name)
+		s.backfillDisplayHints(ctx, user, identity)
 		return user, nil
 	}
 	if !errors.Is(err, core.ErrNotFound) {
@@ -263,7 +263,9 @@ func (s *Service) linkOrCreateUser(ctx context.Context, identity *core.OAuthIden
 	now := s.clock.Now()
 	user = &core.User{
 		ID: secret.NewID(), Email: email, EmailVerified: true,
-		Name: strings.TrimSpace(identity.Name), CreatedAt: now, UpdatedAt: now,
+		Name:      strings.TrimSpace(identity.Name),
+		AvatarURL: strings.TrimSpace(identity.AvatarURL),
+		CreatedAt: now, UpdatedAt: now,
 	}
 	if err := s.store.CreateUser(ctx, user); err != nil {
 		return nil, err
@@ -294,19 +296,28 @@ func (s *Service) linkAccount(ctx context.Context, user *core.User, identity *co
 	})
 }
 
-// backfillDisplayName fills an empty User.Name from a provider assertion.
-// A name the User chose is never overwritten, and a persistence failure is
-// logged but never fails the sign-in: enrichment is best-effort.
-func (s *Service) backfillDisplayName(ctx context.Context, user *core.User, name string) {
-	name = strings.TrimSpace(name)
-	if user.Name != "" || name == "" {
+// backfillDisplayHints fills empty display fields (name, avatar_url) from a
+// provider assertion. Values the User chose are never overwritten, and a
+// persistence failure is logged but never fails the sign-in: enrichment is
+// best-effort.
+func (s *Service) backfillDisplayHints(ctx context.Context, user *core.User, identity *core.OAuthIdentity) {
+	name := strings.TrimSpace(identity.Name)
+	avatarURL := strings.TrimSpace(identity.AvatarURL)
+	fillName := user.Name == "" && name != ""
+	fillAvatar := user.AvatarURL == "" && avatarURL != ""
+	if !fillName && !fillAvatar {
 		return
 	}
 	updated := *user
-	updated.Name = name
+	if fillName {
+		updated.Name = name
+	}
+	if fillAvatar {
+		updated.AvatarURL = avatarURL
+	}
 	updated.UpdatedAt = s.clock.Now()
 	if err := s.store.UpdateUser(ctx, &updated); err != nil {
-		s.logger.Warn("oauth: backfill display name", "user_id", user.ID, "error", err)
+		s.logger.Warn("oauth: backfill display hints", "user_id", user.ID, "error", err)
 		return
 	}
 	*user = updated

@@ -9248,6 +9248,9 @@
       },
       "SessionUser": {
         "properties": {
+          "avatar_url": {
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -9280,6 +9283,7 @@
           "email",
           "email_verified",
           "name",
+          "avatar_url",
           "disabled",
           "username",
           "created_at",
@@ -9465,6 +9469,9 @@
       },
       "User": {
         "properties": {
+          "avatar_url": {
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -9494,6 +9501,7 @@
           "email",
           "email_verified",
           "name",
+          "avatar_url",
           "disabled",
           "created_at",
           "updated_at"
@@ -9502,6 +9510,9 @@
       },
       "UserInfo": {
         "properties": {
+          "avatar_url": {
+            "type": "string"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -9519,6 +9530,7 @@
           "id",
           "email",
           "name",
+          "avatar_url",
           "disabled"
         ],
         "type": "object"

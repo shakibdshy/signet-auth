@@ -66,7 +66,7 @@ func (s *Service) UpdateUser(ctx context.Context, in core.UpdateUserInput) (*cor
 		return nil, err
 	}
 	s.emit(ctx, audit.UserUpdated, user.ID)
-	return &core.UserInfo{ID: user.ID, Email: user.Email, Name: user.Name, Disabled: user.Disabled}, nil
+	return &core.UserInfo{ID: user.ID, Email: user.Email, Name: user.Name, AvatarURL: user.AvatarURL, Disabled: user.Disabled}, nil
 }
 
 // SetPassword creates a credential Account for a User who does not have one.

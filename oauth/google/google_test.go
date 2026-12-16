@@ -52,6 +52,9 @@ func TestProviderImplementsContractAndMapsIdentity(t *testing.T) {
 	if identity.Name != "Ada Lovelace" {
 		t.Errorf("identity.Name = %q, want the Google account name", identity.Name)
 	}
+	if identity.AvatarURL != "https://example.com/ada.png" {
+		t.Errorf("identity.AvatarURL = %q, want the Google picture URL", identity.AvatarURL)
+	}
 }
 
 func TestProviderFallsBackToGivenAndFamilyName(t *testing.T) {

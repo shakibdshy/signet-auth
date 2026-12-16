@@ -48,6 +48,9 @@ func TestProviderImplementsContractAndMapsVerifiedEmail(t *testing.T) {
 	if identity.Name != "Mona Lisa" {
 		t.Errorf("identity.Name = %q, want the GitHub profile name", identity.Name)
 	}
+	if identity.AvatarURL != "https://example.com/mona.png" {
+		t.Errorf("identity.AvatarURL = %q, want the GitHub avatar URL", identity.AvatarURL)
+	}
 }
 
 func TestProviderTreatsUnverifiedEmailAsUnverified(t *testing.T) {

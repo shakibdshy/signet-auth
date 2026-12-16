@@ -100,7 +100,8 @@ again through GitHub, now auto-linked.
   unverified address is not auto-linked.
 - Display name comes from the profile's `name`, falling back to the login when `name` is
   unset. It is stored on first sign-in and backfills an empty local name on later sign-ins,
-  but never overwrites a name the User chose.
+  but never overwrites a name the User chose. The avatar URL (`avatar_url`) follows the same
+  store-on-create / backfill-only-when-empty rule; only the URL is stored, never the image.
 - A provider Account owned by another User is rejected with an account-conflict error.
 
 ## Endpoints

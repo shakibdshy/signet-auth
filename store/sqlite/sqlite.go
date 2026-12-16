@@ -53,6 +53,10 @@ func (s *Store) Migrate(ctx context.Context) error {
 		"ALTER TABLE signet_sessions ADD COLUMN user_agent TEXT NOT NULL DEFAULT ''"); err != nil {
 		return err
 	}
+	if err := s.addColumnIfMissing(ctx, "signet_users", "avatar_url",
+		"ALTER TABLE signet_users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -87,8 +91,8 @@ func (s *Store) addColumnIfMissing(ctx context.Context, table, column, ddl strin
 // CreateUser implements the corresponding signet.Store method.
 func (s *Store) CreateUser(ctx context.Context, user *signet.User) error {
 	_, err := s.db.ExecContext(ctx,
-		"INSERT INTO signet_users (id, email, email_verified, name, disabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-		user.ID, user.Email, boolInt(user.EmailVerified), user.Name, boolInt(user.Disabled),
+		"INSERT INTO signet_users (id, email, email_verified, name, avatar_url, disabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+		user.ID, user.Email, boolInt(user.EmailVerified), user.Name, user.AvatarURL, boolInt(user.Disabled),
 		formatTime(user.CreatedAt), formatTime(user.UpdatedAt))
 	return err
 }
@@ -96,7 +100,7 @@ func (s *Store) CreateUser(ctx context.Context, user *signet.User) error {
 // UserByID implements the corresponding signet.Store method.
 func (s *Store) UserByID(ctx context.Context, id string) (*signet.User, error) {
 	return scanUser(s.db.QueryRowContext(ctx,
-		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id = ?", id))
+		"SELECT id, email, email_verified, name, avatar_url, disabled, created_at, updated_at FROM signet_users WHERE id = ?", id))
 }
 
 // UsersByIDs implements the corresponding signet.Store method.
@@ -108,7 +112,7 @@ func (s *Store) UsersByIDs(ctx context.Context, ids []string) (map[string]*signe
 	// The query interpolates only ? markers — one per id — while the ids
 	// themselves travel as bound arguments.
 	query := strings.Join([]string{
-		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE id IN (",
+		"SELECT id, email, email_verified, name, avatar_url, disabled, created_at, updated_at FROM signet_users WHERE id IN (",
 		strings.TrimSuffix(strings.Repeat("?,", len(ids)), ","),
 		")",
 	}, "")
@@ -134,14 +138,14 @@ func (s *Store) UsersByIDs(ctx context.Context, ids []string) (map[string]*signe
 // UserByEmail implements the corresponding signet.Store method.
 func (s *Store) UserByEmail(ctx context.Context, email string) (*signet.User, error) {
 	return scanUser(s.db.QueryRowContext(ctx,
-		"SELECT id, email, email_verified, name, disabled, created_at, updated_at FROM signet_users WHERE email = ?", email))
+		"SELECT id, email, email_verified, name, avatar_url, disabled, created_at, updated_at FROM signet_users WHERE email = ?", email))
 }
 
 // UpdateUser implements the corresponding signet.Store method.
 func (s *Store) UpdateUser(ctx context.Context, user *signet.User) error {
 	_, err := s.db.ExecContext(ctx,
-		"UPDATE signet_users SET email = ?, email_verified = ?, name = ?, disabled = ?, updated_at = ? WHERE id = ?",
-		user.Email, boolInt(user.EmailVerified), user.Name, boolInt(user.Disabled), formatTime(user.UpdatedAt), user.ID)
+		"UPDATE signet_users SET email = ?, email_verified = ?, name = ?, avatar_url = ?, disabled = ?, updated_at = ? WHERE id = ?",
+		user.Email, boolInt(user.EmailVerified), user.Name, user.AvatarURL, boolInt(user.Disabled), formatTime(user.UpdatedAt), user.ID)
 	return err
 }
 
@@ -291,7 +295,7 @@ func scanUser(row scanner) (*signet.User, error) {
 	var user signet.User
 	var verified, disabled int
 	var created, updated string
-	err := row.Scan(&user.ID, &user.Email, &verified, &user.Name, &disabled, &created, &updated)
+	err := row.Scan(&user.ID, &user.Email, &verified, &user.Name, &user.AvatarURL, &disabled, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, signet.ErrNotFound
 	}

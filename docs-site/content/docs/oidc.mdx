@@ -184,7 +184,9 @@ The subject from a verified ID token is authoritative; UserInfo's `sub` is only 
 Email and verification flag come from the token when present and fall back per field to UserInfo.
 The display name likewise comes from the token's `name` claim when present, falling back to
 UserInfo's; it is stored on first sign-in and backfills an empty local name on later sign-ins,
-but never overwrites a name the User chose. An unverified email follows Signet's normal
+but never overwrites a name the User chose. The avatar URL follows the same rule from the
+token's `picture` claim (UserInfo fallback); only the URL is stored, never the image. An
+unverified email follows Signet's normal
 explicit-linking flow rather than being auto-linked.
 
 ## Error cases

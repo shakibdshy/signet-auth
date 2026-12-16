@@ -172,6 +172,7 @@ type Claims struct {
 	Email         string
 	EmailVerified bool
 	Name          string
+	AvatarURL     string
 	Nonce         string
 }
 
@@ -239,6 +240,7 @@ func Verify(ctx context.Context, set *KeySet, raw, issuer, audience string, algo
 		Email:         stringClaim(claims, "email"),
 		EmailVerified: boolClaim(claims["email_verified"]),
 		Name:          stringClaim(claims, "name"),
+		AvatarURL:     stringClaim(claims, "picture"),
 		Nonce:         stringClaim(claims, "nonce"),
 	}, nil
 }
