@@ -45,12 +45,12 @@ void client.changePassword({ current_password: "old" });
 
 void client.changeEmail({ new_email: "ada@example.com", current_password: "correct horse" });
 void client.verifyChangeEmail({ token: "proof" });
-void client.setUsername({ username: "ada.lovelace" });
+void client.listAccounts();
+void client.unlinkAccount({ account_id: "acc_1" });
+void client.setUsername({ username: "ada" });
 
 // @ts-expect-error username is required by the published contract
 void client.setUsername({});
-void client.listAccounts();
-void client.unlinkAccount({ account_id: "acc_1" });
 void client.enableTwoFactor({ password: "correct horse" });
 void client.verifyTwoFactor({ challenge: "proof", code: "123456" });
 void client.disableTwoFactor({ password: "correct horse" });
@@ -70,6 +70,7 @@ type MeResult = Awaited<ReturnType<typeof client.me>>;
 type SessionsResult = Awaited<ReturnType<typeof client.listSessions>>;
 type SignInResult = Awaited<ReturnType<typeof client.signIn>>;
 type VerifyOtpResult = Awaited<ReturnType<typeof client.verifyOtp>>;
+type SetUsernameResult = Awaited<ReturnType<typeof client.setUsername>>;
 type SessionRow = SessionsResult["sessions"][number];
 
 // GET /me returns the full profile.
@@ -84,3 +85,4 @@ type _sessionUserAgent = Assert<SessionRow extends { user_agent: string } ? true
 // always results, optional where a challenge branch can omit it.
 type _otpMethodRequired = Assert<VerifyOtpResult extends { last_sign_in_method: string } ? true : false>;
 type _signInMethodOptional = Assert<SignInResult extends { last_sign_in_method?: string } ? true : false>;
+type _setUsernameResult = Assert<SetUsernameResult extends { username: string } ? true : false>;

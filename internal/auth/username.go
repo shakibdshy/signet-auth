@@ -59,40 +59,83 @@ func (s *Service) findUserByUsername(ctx context.Context, raw string) (*core.Use
 	return s.deps.Store.UserByID(ctx, account.UserID)
 }
 
-// SetUsername assigns a unique Username to a User who does not have one.
-func (s *Service) SetUsername(ctx context.Context, in core.SetUsernameInput) error {
+// SetUsername adds a Username when the User has none or replaces the current
+// one after a recent Session proves the request is intentional. The new
+// Account is created before the old one is deleted so a storage failure never
+// strands the User without a handle; the delete failure rolls the new Account
+// back.
+func (s *Service) SetUsername(ctx context.Context, in core.SetUsernameInput) (*core.SetUsernameResult, error) {
+	if in.UserID == "" || in.SessionToken == "" {
+		return nil, core.ErrForbidden
+	}
 	if err := s.allow(ctx, "set-username", in.RateLimitKey); err != nil {
-		return err
+		return nil, err
+	}
+	fresh, err := s.deps.IsSessionFresh(ctx, in.SessionToken, s.deps.FreshWindow)
+	if err != nil || !fresh {
+		return nil, core.ErrSessionNotFresh
+	}
+	username := s.validateUsername(in.Username)
+	if username == "" {
+		return nil, core.ErrInvalidUsername
+	}
+	existing, err := s.deps.Store.AccountByProvider(ctx, usernameProvider, username)
+	if err == nil {
+		if existing.UserID == in.UserID {
+			return &core.SetUsernameResult{Username: username}, nil
+		}
+		return nil, core.ErrUsernameTaken
+	}
+	if !errors.Is(err, core.ErrNotFound) {
+		return nil, err
 	}
 	user, err := s.deps.Store.UserByID(ctx, in.UserID)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	now := s.deps.Clock.Now()
+	created := &core.Account{
+		ID: secret.NewID(), UserID: user.ID, Provider: usernameProvider,
+		ProviderUserID: username, Email: user.Email, CreatedAt: now,
+	}
+	if err := s.deps.Store.CreateAccount(ctx, created); err != nil {
+		// The unique constraint may have rejected a concurrent claim; surface it
+		// with the same sentinel as the availability check above.
+		if claimed, lookupErr := s.deps.Store.AccountByProvider(ctx, usernameProvider, username); lookupErr == nil &&
+			claimed.UserID != in.UserID {
+			return nil, core.ErrUsernameTaken
+		}
+		return nil, err
 	}
 	accounts, err := s.deps.Store.AccountsForUser(ctx, user.ID)
 	if err != nil {
-		return err
+		_ = s.deps.Store.DeleteAccount(ctx, created.ID)
+		return nil, err
 	}
+	var removed []*core.Account
 	for _, account := range accounts {
-		if account.Provider == usernameProvider {
-			return core.ErrUsernameAlreadySet
+		if account.Provider != usernameProvider || account.ID == created.ID {
+			continue
 		}
+		if err := s.deps.Store.DeleteAccount(ctx, account.ID); err != nil {
+			if rollbackErr := s.deps.Store.DeleteAccount(ctx, created.ID); rollbackErr != nil {
+				s.logWarn("set_username_rollback_failed", "user_id", user.ID, "error", rollbackErr)
+			}
+			for _, old := range removed {
+				if restoreErr := s.deps.Store.CreateAccount(ctx, old); restoreErr != nil {
+					s.logWarn("set_username_restore_failed", "user_id", user.ID, "error", restoreErr)
+				}
+			}
+			return nil, err
+		}
+		removed = append(removed, account)
 	}
-	username, err := s.claimUsername(ctx, in.Username)
-	if err != nil {
-		return err
+	if s.deps.FlushSessions != nil {
+		s.deps.FlushSessions(ctx)
 	}
-	account := &core.Account{
-		ID: secret.NewID(), UserID: user.ID, Provider: usernameProvider,
-		ProviderUserID: username, Email: user.Email, CreatedAt: s.deps.Clock.Now(),
-	}
-	if err := s.deps.Store.CreateAccount(ctx, account); err != nil {
-		return err
-	}
-	s.logInfo("set_username", "user_id", user.ID)
-	audit.Emit(ctx, s.deps.AuditSink, s.deps.Logger, core.AuditEvent{
-		Name: audit.UsernameSet, UserID: user.ID, Outcome: "success",
-	})
-	return nil
+	s.logInfo("username_set", "user_id", user.ID)
+	audit.Emit(ctx, s.deps.AuditSink, s.deps.Logger, core.AuditEvent{Name: audit.UsernameSet, UserID: user.ID, Outcome: "success"})
+	return &core.SetUsernameResult{Username: username}, nil
 }
 
 // claimUsername ensures a Username is free before a User is created.

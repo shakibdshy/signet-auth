@@ -542,11 +542,6 @@ func (c *Client) ChangePassword(ctx context.Context, in ChangePasswordInput) err
 	return c.verification.ChangePassword(ctx, in)
 }
 
-// SetUsername assigns a unique Username to a User who does not have one.
-func (c *Client) SetUsername(ctx context.Context, in SetUsernameInput) error {
-	return c.auth.SetUsername(ctx, in)
-}
-
 // VerifyEmailAndSignIn consumes a verification Token and issues a Session when
 // automatic sign-in after verification is enabled.
 func (c *Client) VerifyEmailAndSignIn(ctx context.Context, in VerifyEmailInput) (*VerifyEmailAndSignInResult, error) {
@@ -966,6 +961,12 @@ func (c *Client) ListAccounts(ctx context.Context, in ListAccountsInput) (*ListA
 // UnlinkAccount removes one Account after a recent Session check.
 func (c *Client) UnlinkAccount(ctx context.Context, in UnlinkAccountInput) error {
 	return c.auth.UnlinkAccount(ctx, in)
+}
+
+// SetUsername adds a Username when the User has none or replaces the current
+// one after a recent Session check.
+func (c *Client) SetUsername(ctx context.Context, in SetUsernameInput) (*SetUsernameResult, error) {
+	return c.auth.SetUsername(ctx, in)
 }
 
 // ListSessions returns the Sessions belonging to a User.

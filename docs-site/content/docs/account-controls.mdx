@@ -97,25 +97,28 @@ if !ok {
 
 Unknown Users and wrong passwords both return `false`. The call is rate-limited with the `verify_password` key.
 
-## 3a. Set a one-time username
+## 3a. Set or replace a Username
 
-OAuth-only Users and email-only sign-ups can claim a Username once:
+OAuth-only Users and email-only sign-ups can add a Username, and existing Users can replace
+theirs, after a fresh Session check:
 
 ```go
-err := auth.SetUsername(ctx, signet.SetUsernameInput{
-    UserID:   userID,
-    Username: "ada.lovelace",
+result, err := auth.SetUsername(ctx, signet.SetUsernameInput{
+    UserID:       userID,
+    Username:     "ada.lovelace",
+    SessionToken: sessionToken,
 })
 if err != nil {
     return err
 }
+_ = result.Username // stored, normalized value
 ```
 
 The value is normalized (trimmed and lowercased), validated against `UsernameConfig`,
-and checked for uniqueness before a `username` Account is created for the User.
-A User who already has a Username gets `ErrUsernameAlreadySet`; a taken name gets
-`ErrUsernameTaken`; malformed or reserved names get `ErrInvalidUsername`.
-The HTTP endpoint is `POST /set-username` (authenticated and CSRF-protected).
+and checked for uniqueness before the new `username` Account replaces any old one. Sending
+the current Username is an idempotent no-op. A taken name gets `ErrUsernameTaken`; malformed
+or reserved names get `ErrInvalidUsername`; a stale Session gets `ErrSessionNotFresh`.
+The HTTP endpoint is `POST /set-username` (authenticated, CSRF-protected).
 
 ## 4. Add a window-aware rate limiter
 

@@ -5978,7 +5978,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetUsernameResult"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -8195,7 +8202,6 @@
               "two_factor_required",
               "unauthorized",
               "user_not_found",
-              "username_already_set",
               "username_taken"
             ],
             "type": "string"
@@ -9420,6 +9426,17 @@
         "type": "object"
       },
       "SetUsernameInput": {
+        "properties": {
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "type": "object"
+      },
+      "SetUsernameResult": {
         "properties": {
           "username": {
             "type": "string"

@@ -169,7 +169,6 @@ func TestRootSentinelsMatchCore(t *testing.T) {
 		{"ErrInvalidEmail", signet.ErrInvalidEmail, core.ErrInvalidEmail},
 		{"ErrInvalidUsername", signet.ErrInvalidUsername, core.ErrInvalidUsername},
 		{"ErrUsernameTaken", signet.ErrUsernameTaken, core.ErrUsernameTaken},
-		{"ErrUsernameAlreadySet", signet.ErrUsernameAlreadySet, core.ErrUsernameAlreadySet},
 		{"ErrPasswordTooShort", signet.ErrPasswordTooShort, core.ErrPasswordTooShort},
 		{"ErrPasswordTooLong", signet.ErrPasswordTooLong, core.ErrPasswordTooLong},
 		{"ErrEmailAlreadyExists", signet.ErrEmailAlreadyExists, core.ErrEmailAlreadyExists},

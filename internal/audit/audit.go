@@ -20,6 +20,7 @@ const (
 	EmailChanged              = "email_changed"
 	UserDeleted               = "user_deleted"
 	AccountUnlinked           = "account_unlinked"
+	UsernameSet               = "username_set"
 	TwoFactorEnabled          = "two_factor_enabled"
 	TwoFactorDisabled         = "two_factor_disabled"
 	BackupCodeUsed            = "backup_code_used"
@@ -64,7 +65,6 @@ const (
 	SCIMGroupUpdated     = "scim_group_updated"
 	SCIMGroupDeleted     = "scim_group_deleted"
 	UserUpdated          = "user_updated"
-	UsernameSet          = "username_set"
 	PasswordSet          = "password_set"
 )
 

@@ -68,8 +68,6 @@ var (
 	ErrInvalidUsername = core.ErrInvalidUsername
 	// ErrUsernameTaken reports a Username already owned by another User.
 	ErrUsernameTaken = core.ErrUsernameTaken
-	// ErrUsernameAlreadySet reports a User who already has a Username.
-	ErrUsernameAlreadySet = core.ErrUsernameAlreadySet
 	// ErrLastAccount reports an unlink that would leave a User with no Account.
 	ErrLastAccount = core.ErrLastAccount
 	// ErrTOTPNotEnabled reports a Second factor operation for an unenrolled User.

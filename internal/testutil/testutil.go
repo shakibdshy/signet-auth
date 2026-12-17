@@ -23,6 +23,9 @@ type Store struct {
 	Sessions          map[string]*signet.Session
 	Tokens            []*signet.Token
 	FailAccountCreate bool
+	// FailAccountDeleteFor makes DeleteAccount fail for one Account ID while
+	// leaving other deletes available (used to exercise rollback paths).
+	FailAccountDeleteFor string
 }
 
 // NewStore returns an empty Store.
@@ -142,6 +145,9 @@ func (s *Store) UpdateAccount(_ context.Context, a *signet.Account) error {
 
 // DeleteAccount implements signet.AccountStore.
 func (s *Store) DeleteAccount(_ context.Context, id string) error {
+	if s.FailAccountDeleteFor != "" && id == s.FailAccountDeleteFor {
+		return ErrStore
+	}
 	for i, a := range s.Accounts {
 		if a.ID == id {
 			s.Accounts = append(s.Accounts[:i], s.Accounts[i+1:]...)
