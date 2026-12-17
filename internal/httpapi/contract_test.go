@@ -48,6 +48,9 @@ func TestContractErrorMapping(t *testing.T) {
 		core.ErrOAuthAccountConflict:    {409, "oauth_account_conflict"},
 		core.ErrEmailAlreadyExists:      {400, "email_exists"},
 		core.ErrInvalidEmail:            {400, "invalid_input"},
+		core.ErrInvalidUsername:         {400, "invalid_input"},
+		core.ErrUsernameTaken:           {400, "username_taken"},
+		core.ErrUsernameAlreadySet:      {409, "username_already_set"},
 		core.ErrPasswordTooShort:        {400, "invalid_input"},
 		core.ErrPasswordTooLong:         {400, "invalid_input"},
 	}

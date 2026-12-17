@@ -36,6 +36,7 @@ only `github.com/shakibdshy/signet-auth`.
 | `RequestEmailChange(ctx, ChangeEmailInput) error` | Issue a single-use proof to a new email address. |
 | `VerifyEmailChange(ctx, VerifyEmailChangeInput) error` | Consume the proof and commit the new address. |
 | `ChangePassword(ctx, ChangePasswordInput) error` | Verify the current password, revoke all Sessions and Tokens, then replace the verifier. |
+| `SetUsername(ctx, SetUsernameInput) error` | Assign a unique, one-time Username to a User who does not have one. |
 | `SendVerification(ctx, SendVerificationInput) error` | Issue an email-verification Token. |
 | `VerifyEmail(ctx, VerifyEmailInput) error` | Consume a verification Token and mark the User verified. |
 | `SendPasswordReset(ctx, SendPasswordResetInput) error` | Issue a password-reset Token. |
@@ -69,7 +70,7 @@ only `github.com/shakibdshy/signet-auth`.
 - **Configuration:** `Config`, `CookieConfig`, `SessionConfig`, `PasswordConfig`, `JWTConfig`,
   `OAuthConfig`.
 - **Inputs and results:** `SignUpInput`, `SignUpResult`, `SignInInput`, `SignInResult`,
-  `SignOutInput`, `RequestDeleteUserInput`, `ConfirmDeleteUserInput`, `ChangeEmailInput`, `VerifyEmailChangeInput`, `ChangePasswordInput`, `SendVerificationInput`, `VerifyEmailInput`, `SendPasswordResetInput`,
+  `SignOutInput`, `RequestDeleteUserInput`, `ConfirmDeleteUserInput`, `ChangeEmailInput`, `VerifyEmailChangeInput`, `ChangePasswordInput`, `SetUsernameInput`, `SendVerificationInput`, `VerifyEmailInput`, `SendPasswordResetInput`,
   `ResetPasswordInput`, `TokenInput`, `TokenPair`, `OAuthStartInput`, `OAuthStartResult`,
   `OAuthCallbackInput`, `OAuthCallbackResult`, `LinkOAuthAccountInput`, `ListSessionsInput`,
   `ListSessionsResult`, `RevokeSessionInput`, `RevokeAllSessionsInput`, `TemplateData`, `Message`.

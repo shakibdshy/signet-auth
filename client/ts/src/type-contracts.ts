@@ -45,6 +45,10 @@ void client.changePassword({ current_password: "old" });
 
 void client.changeEmail({ new_email: "ada@example.com", current_password: "correct horse" });
 void client.verifyChangeEmail({ token: "proof" });
+void client.setUsername({ username: "ada.lovelace" });
+
+// @ts-expect-error username is required by the published contract
+void client.setUsername({});
 void client.listAccounts();
 void client.unlinkAccount({ account_id: "acc_1" });
 void client.enableTwoFactor({ password: "correct horse" });

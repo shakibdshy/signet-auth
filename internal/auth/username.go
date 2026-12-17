@@ -6,7 +6,9 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/shakibdshy/signet-auth/internal/audit"
 	"github.com/shakibdshy/signet-auth/internal/core"
+	"github.com/shakibdshy/signet-auth/internal/secret"
 )
 
 const usernameProvider = core.UsernameProvider
@@ -55,6 +57,42 @@ func (s *Service) findUserByUsername(ctx context.Context, raw string) (*core.Use
 		return nil, err
 	}
 	return s.deps.Store.UserByID(ctx, account.UserID)
+}
+
+// SetUsername assigns a unique Username to a User who does not have one.
+func (s *Service) SetUsername(ctx context.Context, in core.SetUsernameInput) error {
+	if err := s.allow(ctx, "set-username", in.RateLimitKey); err != nil {
+		return err
+	}
+	user, err := s.deps.Store.UserByID(ctx, in.UserID)
+	if err != nil {
+		return err
+	}
+	accounts, err := s.deps.Store.AccountsForUser(ctx, user.ID)
+	if err != nil {
+		return err
+	}
+	for _, account := range accounts {
+		if account.Provider == usernameProvider {
+			return core.ErrUsernameAlreadySet
+		}
+	}
+	username, err := s.claimUsername(ctx, in.Username)
+	if err != nil {
+		return err
+	}
+	account := &core.Account{
+		ID: secret.NewID(), UserID: user.ID, Provider: usernameProvider,
+		ProviderUserID: username, Email: user.Email, CreatedAt: s.deps.Clock.Now(),
+	}
+	if err := s.deps.Store.CreateAccount(ctx, account); err != nil {
+		return err
+	}
+	s.logInfo("set_username", "user_id", user.ID)
+	audit.Emit(ctx, s.deps.AuditSink, s.deps.Logger, core.AuditEvent{
+		Name: audit.UsernameSet, UserID: user.ID, Outcome: "success",
+	})
+	return nil
 }
 
 // claimUsername ensures a Username is free before a User is created.

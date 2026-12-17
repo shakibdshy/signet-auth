@@ -44,6 +44,7 @@ if errors.Is(err, signet.ErrInvalidCredentials) {
 | ErrInvalidRedirectPattern | 500 internal_error | A redirect pattern is not https, lacks two host labels, or misplaces the wildcard. |
 | ErrInvalidUsername | 400 invalid_input | A Username is malformed, too short, too long or reserved. |
 | ErrUsernameTaken | 400 username_taken | Another User already owns the Username. |
+| ErrUsernameAlreadySet | 409 username_already_set | The User already has a Username; `SetUsername` is one-time only. |
 | ErrLastAccount | 400 last_account | Unlinking would leave the User without any Account. |
 | ErrTOTPNotEnabled | 400 two_factor_not_enabled | The User has no active Second factor enrollment. |
 | ErrTOTPInvalid | 401 invalid_code | A TOTP code or Backup code was invalid or already used. |

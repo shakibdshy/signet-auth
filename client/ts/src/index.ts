@@ -160,6 +160,12 @@ export function createSignetClient(options: SignetClientOptions) {
 			return unwrap(await api.POST("/change-password", { body, headers: await csrfHeaders() }));
 		},
 
+		async setUsername(
+			body: RequestBody<"/set-username", "post">,
+		): Promise<SuccessBody<"/set-username", "post", 200>> {
+			return unwrap(await api.POST("/set-username", { body, headers: await csrfHeaders() }));
+		},
+
 		async changeEmail(
 			body: RequestBody<"/change-email", "post">,
 		): Promise<SuccessBody<"/change-email", "post", 200>> {

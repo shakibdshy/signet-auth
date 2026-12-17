@@ -97,6 +97,26 @@ if !ok {
 
 Unknown Users and wrong passwords both return `false`. The call is rate-limited with the `verify_password` key.
 
+## 3a. Set a one-time username
+
+OAuth-only Users and email-only sign-ups can claim a Username once:
+
+```go
+err := auth.SetUsername(ctx, signet.SetUsernameInput{
+    UserID:   userID,
+    Username: "ada.lovelace",
+})
+if err != nil {
+    return err
+}
+```
+
+The value is normalized (trimmed and lowercased), validated against `UsernameConfig`,
+and checked for uniqueness before a `username` Account is created for the User.
+A User who already has a Username gets `ErrUsernameAlreadySet`; a taken name gets
+`ErrUsernameTaken`; malformed or reserved names get `ErrInvalidUsername`.
+The HTTP endpoint is `POST /set-username` (authenticated and CSRF-protected).
+
 ## 4. Add a window-aware rate limiter
 
 Implement the optional adapter:

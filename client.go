@@ -542,6 +542,11 @@ func (c *Client) ChangePassword(ctx context.Context, in ChangePasswordInput) err
 	return c.verification.ChangePassword(ctx, in)
 }
 
+// SetUsername assigns a unique Username to a User who does not have one.
+func (c *Client) SetUsername(ctx context.Context, in SetUsernameInput) error {
+	return c.auth.SetUsername(ctx, in)
+}
+
 // VerifyEmailAndSignIn consumes a verification Token and issues a Session when
 // automatic sign-in after verification is enabled.
 func (c *Client) VerifyEmailAndSignIn(ctx context.Context, in VerifyEmailInput) (*VerifyEmailAndSignInResult, error) {

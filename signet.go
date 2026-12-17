@@ -531,6 +531,9 @@ type VerifyEmailChangeInput = core.VerifyEmailChangeInput
 // ChangePasswordInput carries the current and new password for an authenticated User.
 type ChangePasswordInput = core.ChangePasswordInput
 
+// SetUsernameInput assigns a Username to an authenticated User who has none.
+type SetUsernameInput = core.SetUsernameInput
+
 // SendVerificationInput requests a verification email for an email address.
 type SendVerificationInput = core.SendVerificationInput
 
