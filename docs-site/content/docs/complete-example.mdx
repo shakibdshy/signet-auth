@@ -169,6 +169,13 @@ accounts, err := auth.ListAccounts(ctx, signet.ListAccountsInput{UserID: signUp.
 err = auth.UnlinkAccount(ctx, signet.UnlinkAccountInput{
 	UserID: signUp.User.ID, AccountID: accountID, SessionToken: result.SessionToken,
 })
+username, err := auth.SetUsername(ctx, signet.SetUsernameInput{
+	UserID: signUp.User.ID, Username: "Ada.Lovelace", SessionToken: result.SessionToken,
+})
+if err != nil {
+	return err
+}
+_ = username.Username // "ada.lovelace"
 enabled, err := auth.EnableTwoFactor(ctx, signet.EnableTwoFactorInput{
 	UserID: signUp.User.ID, Password: "correct horse",
 })

@@ -2,17 +2,17 @@
 
 ## Supported versions
 
-Signet is at release-candidate stage. Security fixes target the `v1.0.0-rc.1` release line, which
+Signet is at release-candidate stage. Security fixes target the `v1.0.0-rc.2` release line, which
 tracks the latest commit on `main`.
 
 | Version | Supported |
 | --- | --- |
-| `v1.0.0-rc.1` | Yes |
+| `v1.0.0-rc.2` | Yes |
 | `main` | Yes |
-| `v1.0.0-beta.4` | Critical fixes only |
+| `v1.0.0-rc.1` | Critical fixes only |
 | older tags | No |
 
-There is no patched 0.1.x series; upgrade to `v1.0.0-rc.1` or `main` to receive fixes.
+There is no patched 0.1.x series; upgrade to `v1.0.0-rc.2` or `main` to receive fixes.
 
 ## Reporting a vulnerability
 

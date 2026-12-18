@@ -3,7 +3,8 @@ title: Account controls and operations
 description: Profile updates, server-side password checks, window-aware rate limits and queryable audit events.
 ---
 
-This guide walks through all four capabilities in order. Start with a configured `Client`; each step builds on the previous one.
+This guide walks through the account controls and operations in order. Start with a
+configured `Client`; each step builds on the previous one.
 
 ## 1. Start with a configured client
 
@@ -100,7 +101,10 @@ Unknown Users and wrong passwords both return `false`. The call is rate-limited 
 ## 3a. Set or replace a Username
 
 OAuth-only Users and email-only sign-ups can add a Username, and existing Users can replace
-theirs, after a fresh Session check:
+theirs, after a fresh Session check. No schema change is needed: the Username is stored as an
+Account with provider `username`.
+
+**Go API.** Keep the `UserID` and `SessionToken` from sign-in (step 2) and call:
 
 ```go
 result, err := auth.SetUsername(ctx, signet.SetUsernameInput{
@@ -114,13 +118,32 @@ if err != nil {
 _ = result.Username // stored, normalized value
 ```
 
+**HTTP API.** Authenticated browser and server clients use `POST /set-username` with the
+Session cookie and the CSRF token from sign-in (or `GET /csrf-token`):
+
+```sh
+curl -s -b cookies.txt -c cookies.txt \
+  -H "X-CSRF-Token: $CSRF_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"Ada.Lovelace"}' \
+  https://api.example.com/auth/set-username
+# → 200 {"username":"ada.lovelace"}
+```
+
+**Typed frontend client.** `setUsername` sends the cookie and CSRF token for you:
+
+```ts
+const { username } = await auth.setUsername({ username: 'Ada.Lovelace' });
+// username === 'ada.lovelace'
+```
+
 The value is normalized (trimmed and lowercased), validated against `UsernameConfig`,
 and checked for uniqueness before the new `username` Account replaces any old one. Sending
 the current Username is an idempotent no-op. A taken name gets `ErrUsernameTaken`; malformed
-or reserved names get `ErrInvalidUsername`; a stale Session gets `ErrSessionNotFresh`.
-Username sign-in also requires a password credential Account, so setting one does not enable
-password sign-in for an OAuth-only User. The HTTP endpoint is `POST /set-username`
-(authenticated, CSRF-protected).
+or reserved names get `ErrInvalidUsername`; a foreign, revoked or stale Session gets
+`ErrForbidden` or `ErrSessionNotFresh`. Username sign-in also requires a password credential
+Account — call `SetPassword` (step 3) first if an OAuth-only User wants to sign in with a
+Username; setting one alone does not enable password sign-in.
 
 ## 4. Add a window-aware rate limiter
 
