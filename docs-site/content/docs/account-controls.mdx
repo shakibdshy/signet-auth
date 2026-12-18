@@ -118,7 +118,9 @@ The value is normalized (trimmed and lowercased), validated against `UsernameCon
 and checked for uniqueness before the new `username` Account replaces any old one. Sending
 the current Username is an idempotent no-op. A taken name gets `ErrUsernameTaken`; malformed
 or reserved names get `ErrInvalidUsername`; a stale Session gets `ErrSessionNotFresh`.
-The HTTP endpoint is `POST /set-username` (authenticated, CSRF-protected).
+Username sign-in also requires a password credential Account, so setting one does not enable
+password sign-in for an OAuth-only User. The HTTP endpoint is `POST /set-username`
+(authenticated, CSRF-protected).
 
 ## 4. Add a window-aware rate limiter
 

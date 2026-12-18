@@ -160,8 +160,10 @@ defaults (lowercase, 3–30 characters, `[a-z0-9_.]`, no reserved names). Sendin
 the current Username is an idempotent no-op. A name owned by another User returns
 `400 username_taken`, a malformed or reserved name returns `400 invalid_input`,
 and a stale Session returns `403 session_not_fresh` — sign in again and retry.
-A successful replacement makes the old Username stop signing in and the new one
-start, while leaving exactly one Username Account on the User.
+A successful replacement makes the old Username stop resolving and the new one
+start resolving, while leaving exactly one Username Account on the User. Username
+sign-in also requires a password credential Account, so adding or replacing a
+Username does not enable password sign-in for an OAuth-only User.
 
 The typed frontend client adds the CSRF header for you. Point it at the deployed
 backend plus the `/auth` mount prefix, using the same-origin proxy described

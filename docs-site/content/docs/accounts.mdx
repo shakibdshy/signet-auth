@@ -75,7 +75,9 @@ Like unlinking, it requires a Session created within `Accounts.FreshWindow`. A m
 reserved name returns `ErrInvalidUsername` (`invalid_input`), and a name owned by another User
 returns `ErrUsernameTaken` (`username_taken`). Sending a name that normalizes to the User's
 current Username succeeds without changing anything. A successful replacement deletes the old
-Username Account, so the old name no longer signs in and exactly one Username Account remains.
+Username Account, so the old name no longer resolves and exactly one Username Account remains.
+Username sign-in also requires a password credential Account, so adding or replacing a Username
+does not enable password sign-in for an OAuth-only User.
 The Store contract is unchanged: creating the replacement before deleting the old Account lets a
 storage failure restore the previous Username.
 
