@@ -173,6 +173,13 @@ type AccountStore interface {
 	DeleteAccount(context.Context, string) error
 }
 
+// UserAccountLocker is an optional Store capability that serializes Account
+// changes for one User across service instances. LockUserAccounts blocks until
+// the caller holds the User's lock and returns a function that releases it.
+type UserAccountLocker interface {
+	LockUserAccounts(context.Context, string) (func(), error)
+}
+
 // SessionStore persists Sessions.
 type SessionStore interface {
 	CreateSession(context.Context, *Session) error

@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/shakibdshy/signet-auth"
+	"github.com/shakibdshy/signet-auth/internal/keyedlock"
 )
 
 // ErrStore is the failure returned by a Store configured to fail account creation.
@@ -17,6 +19,8 @@ var ErrStore = errors.New("test store failure")
 
 // Store is an in-memory signet.Store adapter.
 type Store struct {
+	mu                sync.Mutex
+	locks             keyedlock.Locker
 	Users             map[string]*signet.User
 	UsersByEmail      map[string]*signet.User
 	Accounts          []*signet.Account
@@ -39,6 +43,8 @@ func NewStore() *Store {
 
 // CreateUser implements signet.UserStore.
 func (s *Store) CreateUser(_ context.Context, u *signet.User) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if u.ID == "" {
 		u.ID = "generated-id"
 	}
@@ -49,6 +55,8 @@ func (s *Store) CreateUser(_ context.Context, u *signet.User) error {
 
 // ListUsersForAdmin implements signet.AdminUserStore.
 func (s *Store) ListUsersForAdmin(context.Context) ([]*signet.User, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	out := make([]*signet.User, 0, len(s.Users))
 	for _, user := range s.Users {
 		out = append(out, user)
@@ -58,6 +66,8 @@ func (s *Store) ListUsersForAdmin(context.Context) ([]*signet.User, error) {
 
 // UserByID implements signet.UserStore.
 func (s *Store) UserByID(_ context.Context, id string) (*signet.User, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if u, ok := s.Users[id]; ok {
 		return u, nil
 	}
@@ -66,6 +76,8 @@ func (s *Store) UserByID(_ context.Context, id string) (*signet.User, error) {
 
 // UsersByIDs implements signet.UserStore.
 func (s *Store) UsersByIDs(_ context.Context, ids []string) (map[string]*signet.User, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	out := make(map[string]*signet.User, len(ids))
 	for _, id := range ids {
 		if u, ok := s.Users[id]; ok {
@@ -77,6 +89,8 @@ func (s *Store) UsersByIDs(_ context.Context, ids []string) (map[string]*signet.
 
 // UserByEmail implements signet.UserStore.
 func (s *Store) UserByEmail(_ context.Context, email string) (*signet.User, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if u, ok := s.UsersByEmail[email]; ok {
 		return u, nil
 	}
@@ -85,6 +99,8 @@ func (s *Store) UserByEmail(_ context.Context, email string) (*signet.User, erro
 
 // UpdateUser implements signet.UserStore.
 func (s *Store) UpdateUser(_ context.Context, u *signet.User) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.Users[u.ID] = u
 	s.UsersByEmail[u.Email] = u
 	return nil
@@ -92,6 +108,8 @@ func (s *Store) UpdateUser(_ context.Context, u *signet.User) error {
 
 // DeleteUser implements signet.UserStore.
 func (s *Store) DeleteUser(_ context.Context, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if u, ok := s.Users[id]; ok {
 		delete(s.UsersByEmail, u.Email)
 	}
@@ -101,8 +119,15 @@ func (s *Store) DeleteUser(_ context.Context, id string) error {
 
 // CreateAccount implements signet.AccountStore.
 func (s *Store) CreateAccount(_ context.Context, a *signet.Account) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.FailAccountCreate {
 		return ErrStore
+	}
+	for _, existing := range s.Accounts {
+		if existing.Provider == a.Provider && existing.ProviderUserID == a.ProviderUserID {
+			return fmt.Errorf("duplicate account %s/%s", a.Provider, a.ProviderUserID)
+		}
 	}
 	if a.ID == "" {
 		a.ID = "generated-account-id"
@@ -113,6 +138,8 @@ func (s *Store) CreateAccount(_ context.Context, a *signet.Account) error {
 
 // AccountsForUser implements signet.AccountStore.
 func (s *Store) AccountsForUser(_ context.Context, userID string) ([]*signet.Account, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var out []*signet.Account
 	for _, a := range s.Accounts {
 		if a.UserID == userID {
@@ -124,6 +151,8 @@ func (s *Store) AccountsForUser(_ context.Context, userID string) ([]*signet.Acc
 
 // AccountByProvider implements signet.AccountStore.
 func (s *Store) AccountByProvider(_ context.Context, provider, providerUserID string) (*signet.Account, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, a := range s.Accounts {
 		if a.Provider == provider && a.ProviderUserID == providerUserID {
 			return a, nil
@@ -134,6 +163,8 @@ func (s *Store) AccountByProvider(_ context.Context, provider, providerUserID st
 
 // UpdateAccount implements signet.AccountStore.
 func (s *Store) UpdateAccount(_ context.Context, a *signet.Account) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for i, existing := range s.Accounts {
 		if existing.ID == a.ID {
 			s.Accounts[i] = a
@@ -145,6 +176,8 @@ func (s *Store) UpdateAccount(_ context.Context, a *signet.Account) error {
 
 // DeleteAccount implements signet.AccountStore.
 func (s *Store) DeleteAccount(_ context.Context, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.FailAccountDeleteFor != "" && id == s.FailAccountDeleteFor {
 		return ErrStore
 	}
@@ -157,14 +190,23 @@ func (s *Store) DeleteAccount(_ context.Context, id string) error {
 	return signet.ErrNotFound
 }
 
+// LockUserAccounts serializes Username changes for one User.
+func (s *Store) LockUserAccounts(ctx context.Context, userID string) (func(), error) {
+	return s.locks.Lock(ctx, userID)
+}
+
 // CreateSession implements signet.SessionStore.
 func (s *Store) CreateSession(_ context.Context, session *signet.Session) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.Sessions[session.ID] = session
 	return nil
 }
 
 // SessionByHash implements signet.SessionStore.
 func (s *Store) SessionByHash(_ context.Context, hash string) (*signet.Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for _, session := range s.Sessions {
 		if session.TokenHash == hash {
 			return session, nil
@@ -175,6 +217,8 @@ func (s *Store) SessionByHash(_ context.Context, hash string) (*signet.Session, 
 
 // TouchSession implements signet.SessionStore.
 func (s *Store) TouchSession(_ context.Context, id string, idleExpiresAt time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if session, ok := s.Sessions[id]; ok {
 		session.IdleExpiresAt = idleExpiresAt
 		return nil
@@ -184,12 +228,16 @@ func (s *Store) TouchSession(_ context.Context, id string, idleExpiresAt time.Ti
 
 // DeleteSession implements signet.SessionStore.
 func (s *Store) DeleteSession(_ context.Context, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	delete(s.Sessions, id)
 	return nil
 }
 
 // DeleteSessionsForUser implements signet.SessionStore.
 func (s *Store) DeleteSessionsForUser(_ context.Context, userID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	for id, session := range s.Sessions {
 		if session.UserID == userID {
 			delete(s.Sessions, id)
@@ -200,6 +248,8 @@ func (s *Store) DeleteSessionsForUser(_ context.Context, userID string) error {
 
 // ListSessionsForUser implements signet.SessionStore.
 func (s *Store) ListSessionsForUser(_ context.Context, userID string) ([]*signet.Session, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	var out []*signet.Session
 	for _, session := range s.Sessions {
 		if session.UserID == userID {
@@ -211,13 +261,17 @@ func (s *Store) ListSessionsForUser(_ context.Context, userID string) ([]*signet
 
 // CreateToken implements signet.TokenStore.
 func (s *Store) CreateToken(_ context.Context, token *signet.Token) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.Tokens = append(s.Tokens, token)
 	return nil
 }
 
 // ConsumeToken implements signet.TokenStore.
 func (s *Store) ConsumeToken(_ context.Context, kind signet.TokenKind, hash string) (*signet.Token, error) {
-	token, err := s.TokenByHash(context.Background(), kind, hash)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	token, err := s.tokenByHash(kind, hash)
 	if err != nil || token.UsedAt != nil {
 		return nil, signet.ErrNotFound
 	}
@@ -228,6 +282,12 @@ func (s *Store) ConsumeToken(_ context.Context, kind signet.TokenKind, hash stri
 
 // TokenByHash implements signet.TokenStore.
 func (s *Store) TokenByHash(_ context.Context, kind signet.TokenKind, hash string) (*signet.Token, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.tokenByHash(kind, hash)
+}
+
+func (s *Store) tokenByHash(kind signet.TokenKind, hash string) (*signet.Token, error) {
 	for _, token := range s.Tokens {
 		if token.Kind == kind && token.Hash == hash {
 			return token, nil
@@ -238,6 +298,8 @@ func (s *Store) TokenByHash(_ context.Context, kind signet.TokenKind, hash strin
 
 // DeleteTokensForUser implements signet.TokenStore.
 func (s *Store) DeleteTokensForUser(_ context.Context, userID string, kind signet.TokenKind) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	remaining := s.Tokens[:0]
 	for _, token := range s.Tokens {
 		if token.UserID != userID || token.Kind != kind {
@@ -250,6 +312,7 @@ func (s *Store) DeleteTokensForUser(_ context.Context, userID string, kind signe
 
 // Limiter is a recording signet.RateLimiter adapter.
 type Limiter struct {
+	mu      sync.Mutex
 	Allowed bool
 	Keys    []string
 }
@@ -259,6 +322,8 @@ func NewLimiter(allow bool) *Limiter { return &Limiter{Allowed: allow} }
 
 // Allow implements signet.RateLimiter.
 func (l *Limiter) Allow(_ context.Context, key string) (bool, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	l.Keys = append(l.Keys, key)
 	return l.Allowed, nil
 }

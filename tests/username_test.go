@@ -1,12 +1,16 @@
 package tests
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -544,6 +548,362 @@ func TestSetUsernameHTTPStaleSession(t *testing.T) {
 	rec := setUsernameRequest(client, signInRec, csrf, `{"username":"ada"}`)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "session_not_fresh") {
 		t.Fatalf("stale: %d %s, want 403 session_not_fresh", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSetUsernameRejectsForeignSession(t *testing.T) {
+	client, store := usernameClient(t, nil)
+	ctx := context.Background()
+	userA, _ := setUsernameSession(t, client, "a@example.com")
+	_, tokenB := setUsernameSession(t, client, "b@example.com")
+	if _, err := client.SetUsername(ctx, signet.SetUsernameInput{
+		UserID: userA, SessionToken: tokenB, Username: "ada",
+	}); !errors.Is(err, signet.ErrForbidden) {
+		t.Fatalf("mismatched session error = %v, want ErrForbidden", err)
+	}
+	accounts, err := store.AccountsForUser(ctx, userA)
+	if err != nil {
+		t.Fatalf("AccountsForUser: %v", err)
+	}
+	if countUsernameAccounts(accounts) != 0 {
+		t.Fatalf("mismatched session wrote username accounts: %+v", accounts)
+	}
+}
+
+func TestSetUsernameConcurrentReplacementsLeaveOneAccount(t *testing.T) {
+	client, store := usernameClient(t, nil)
+	ctx := context.Background()
+	userID, token := setUsernameSession(t, client, "user@example.com")
+	const workers = 12
+	start := make(chan struct{})
+	errs := make(chan error, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		name := fmt.Sprintf("user%d", i)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, err := client.SetUsername(ctx, signet.SetUsernameInput{
+				UserID: userID, SessionToken: token, Username: name,
+			})
+			errs <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Errorf("SetUsername: %v", err)
+		}
+	}
+	accounts, err := store.AccountsForUser(ctx, userID)
+	if err != nil {
+		t.Fatalf("AccountsForUser: %v", err)
+	}
+	if got := countUsernameAccounts(accounts); got != 1 {
+		t.Fatalf("username accounts = %d, want 1 (%+v)", got, accounts)
+	}
+	for _, account := range accounts {
+		if account.Provider != "username" {
+			continue
+		}
+		if _, err := client.SignIn(ctx, signet.SignInInput{
+			Username: account.ProviderUserID, Password: setUsernameTestPassword,
+		}); err != nil {
+			t.Fatalf("SignIn with surviving username %q: %v", account.ProviderUserID, err)
+		}
+	}
+}
+
+func TestSetUsernameConcurrentSameNameIsNoOp(t *testing.T) {
+	sink := &fakeAuditSink{}
+	client, store := usernameClient(t, func(cfg *signet.Config) { cfg.AuditSink = sink })
+	ctx := context.Background()
+	userID, token := setUsernameSession(t, client, "user@example.com")
+	if _, err := client.SetUsername(ctx, signet.SetUsernameInput{
+		UserID: userID, SessionToken: token, Username: "starter",
+	}); err != nil {
+		t.Fatalf("initial SetUsername: %v", err)
+	}
+	beforeEvents := len(sink.names())
+	const workers = 8
+	start := make(chan struct{})
+	errs := make(chan error, workers)
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			result, err := client.SetUsername(ctx, signet.SetUsernameInput{
+				UserID: userID, SessionToken: token, Username: "ADA",
+			})
+			if err == nil && result.Username != "ada" {
+				err = fmt.Errorf("result username = %q, want ada", result.Username)
+			}
+			errs <- err
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		if err != nil {
+			t.Errorf("SetUsername: %v", err)
+		}
+	}
+	accounts, err := store.AccountsForUser(ctx, userID)
+	if err != nil {
+		t.Fatalf("AccountsForUser: %v", err)
+	}
+	if got := countUsernameAccounts(accounts); got != 1 {
+		t.Fatalf("username accounts = %d, want 1 (%+v)", got, accounts)
+	}
+	if got := len(sink.names()) - beforeEvents; got != 1 {
+		t.Fatalf("audit events for concurrent same-name = %d, want 1", got)
+	}
+}
+
+func TestSetUsernameConcurrentCrossUserClaim(t *testing.T) {
+	client, store := usernameClient(t, nil)
+	ctx := context.Background()
+	userA, tokenA := setUsernameSession(t, client, "a@example.com")
+	userB, tokenB := setUsernameSession(t, client, "b@example.com")
+	type outcome struct {
+		userID string
+		err    error
+	}
+	start := make(chan struct{})
+	outcomes := make(chan outcome, 2)
+	var wg sync.WaitGroup
+	for _, claim := range []struct {
+		userID string
+		token  string
+	}{{userA, tokenA}, {userB, tokenB}} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, err := client.SetUsername(ctx, signet.SetUsernameInput{
+				UserID: claim.userID, SessionToken: claim.token, Username: "shared",
+			})
+			outcomes <- outcome{userID: claim.userID, err: err}
+		}()
+	}
+	close(start)
+	wg.Wait()
+	close(outcomes)
+	var winner string
+	for out := range outcomes {
+		switch {
+		case out.err == nil:
+			if winner != "" {
+				t.Fatalf("both users claimed shared username: %q and %q", winner, out.userID)
+			}
+			winner = out.userID
+		case errors.Is(out.err, signet.ErrUsernameTaken):
+		default:
+			t.Fatalf("SetUsername error = %v, want nil or ErrUsernameTaken", out.err)
+		}
+	}
+	if winner == "" {
+		t.Fatal("no user claimed shared username")
+	}
+	account, err := store.AccountByProvider(ctx, "username", "shared")
+	if err != nil {
+		t.Fatalf("AccountByProvider: %v", err)
+	}
+	if account.UserID != winner {
+		t.Fatalf("shared owner = %q, want %q", account.UserID, winner)
+	}
+}
+
+type cancelingDeleteStore struct {
+	*testutil.Store
+	mu             sync.Mutex
+	cancelOnID     string
+	cancel         context.CancelFunc
+	cleanupCtxErrs []string
+}
+
+func (s *cancelingDeleteStore) DeleteAccount(ctx context.Context, id string) error {
+	s.mu.Lock()
+	cancel := s.cancel
+	if s.cancelOnID == id {
+		s.cancelOnID = ""
+		s.cancel = nil
+	} else {
+		cancel = nil
+	}
+	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
+		return testutil.ErrStore
+	}
+	if err := ctx.Err(); err != nil {
+		s.mu.Lock()
+		s.cleanupCtxErrs = append(s.cleanupCtxErrs, "delete:"+id)
+		s.mu.Unlock()
+		return err
+	}
+	return s.Store.DeleteAccount(ctx, id)
+}
+
+func (s *cancelingDeleteStore) CreateAccount(ctx context.Context, account *signet.Account) error {
+	if err := ctx.Err(); err != nil {
+		s.mu.Lock()
+		s.cleanupCtxErrs = append(s.cleanupCtxErrs, "create:"+account.ID)
+		s.mu.Unlock()
+		return err
+	}
+	return s.Store.CreateAccount(ctx, account)
+}
+
+func (s *cancelingDeleteStore) cleanupErrors() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.cleanupCtxErrs...)
+}
+
+func TestSetUsernameCleanupIgnoresCanceledRequestContext(t *testing.T) {
+	store := &cancelingDeleteStore{Store: testutil.NewStore()}
+	cfg := testutil.NewConfig()
+	cfg.Store = store
+	cfg.Mailer = testutil.NewMailer()
+	cfg.RateLimiter = &testutil.Limiter{Allowed: true}
+	client, err := signet.New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ctx := context.Background()
+	signUp, err := client.SignUp(ctx, signet.SignUpInput{
+		Email: "user@example.com", Password: setUsernameTestPassword, Username: "ada",
+	})
+	if err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	signIn, err := client.SignIn(ctx, signet.SignInInput{
+		Email: "user@example.com", Password: setUsernameTestPassword,
+	})
+	if err != nil {
+		t.Fatalf("SignIn: %v", err)
+	}
+	old, err := store.Store.AccountByProvider(ctx, "username", "ada")
+	if err != nil {
+		t.Fatalf("AccountByProvider: %v", err)
+	}
+	requestCtx, cancel := context.WithCancel(ctx)
+	store.mu.Lock()
+	store.cancelOnID = old.ID
+	store.cancel = cancel
+	store.mu.Unlock()
+	_, err = client.SetUsername(requestCtx, signet.SetUsernameInput{
+		UserID: signUp.User.ID, SessionToken: signIn.SessionToken, Username: "grace",
+	})
+	if !errors.Is(err, testutil.ErrStore) {
+		t.Fatalf("SetUsername error = %v, want store failure", err)
+	}
+	if got := store.cleanupErrors(); len(got) != 0 {
+		t.Fatalf("cleanup ran with canceled context: %v", got)
+	}
+	accounts, err := store.Store.AccountsForUser(ctx, signUp.User.ID)
+	if err != nil {
+		t.Fatalf("AccountsForUser: %v", err)
+	}
+	if countUsernameAccounts(accounts) != 1 {
+		t.Fatalf("username accounts = %d, want restored old account (%+v)", countUsernameAccounts(accounts), accounts)
+	}
+	for _, account := range accounts {
+		if account.Provider == "username" && account.ProviderUserID != "ada" {
+			t.Fatalf("unexpected username account after rollback: %+v", account)
+		}
+	}
+}
+
+type cleanupFailureStore struct {
+	*testutil.Store
+	mu          sync.Mutex
+	armed       bool
+	deletes     int
+	failRestore string
+}
+
+func (s *cleanupFailureStore) DeleteAccount(ctx context.Context, id string) error {
+	s.mu.Lock()
+	if s.armed {
+		s.deletes++
+		if s.deletes >= 2 {
+			s.mu.Unlock()
+			return testutil.ErrStore
+		}
+	}
+	s.mu.Unlock()
+	return s.Store.DeleteAccount(ctx, id)
+}
+
+func (s *cleanupFailureStore) CreateAccount(ctx context.Context, account *signet.Account) error {
+	s.mu.Lock()
+	fail := s.armed && account.ID == s.failRestore
+	s.mu.Unlock()
+	if fail {
+		return testutil.ErrStore
+	}
+	return s.Store.CreateAccount(ctx, account)
+}
+
+func TestSetUsernameReportsCleanupFailures(t *testing.T) {
+	var logs bytes.Buffer
+	store := &cleanupFailureStore{Store: testutil.NewStore()}
+	cfg := testutil.NewConfig()
+	cfg.Store = store
+	cfg.Mailer = testutil.NewMailer()
+	cfg.RateLimiter = &testutil.Limiter{Allowed: true}
+	cfg.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+	client, err := signet.New(cfg)
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	ctx := context.Background()
+	signUp, err := client.SignUp(ctx, signet.SignUpInput{
+		Email: "user@example.com", Password: setUsernameTestPassword, Username: "ada",
+	})
+	if err != nil {
+		t.Fatalf("SignUp: %v", err)
+	}
+	second := &signet.Account{
+		ID: "old-username-2", UserID: signUp.User.ID, Provider: "username",
+		ProviderUserID: "ada2", Email: "user@example.com", CreatedAt: time.Now(),
+	}
+	if err := store.Store.CreateAccount(ctx, second); err != nil {
+		t.Fatalf("second CreateAccount: %v", err)
+	}
+	signIn, err := client.SignIn(ctx, signet.SignInInput{
+		Email: "user@example.com", Password: setUsernameTestPassword,
+	})
+	if err != nil {
+		t.Fatalf("SignIn: %v", err)
+	}
+	old, err := store.Store.AccountByProvider(ctx, "username", "ada")
+	if err != nil {
+		t.Fatalf("AccountByProvider: %v", err)
+	}
+	store.mu.Lock()
+	store.armed = true
+	store.failRestore = old.ID
+	store.mu.Unlock()
+	if _, err := client.SetUsername(ctx, signet.SetUsernameInput{
+		UserID: signUp.User.ID, SessionToken: signIn.SessionToken, Username: "grace",
+	}); !errors.Is(err, testutil.ErrStore) {
+		t.Fatalf("SetUsername error = %v, want store failure", err)
+	}
+	output := logs.String()
+	if !strings.Contains(output, "set_username_rollback_failed") {
+		t.Fatalf("logs missing rollback failure: %s", output)
+	}
+	if !strings.Contains(output, "set_username_restore_failed") {
+		t.Fatalf("logs missing restore failure: %s", output)
 	}
 }
 
