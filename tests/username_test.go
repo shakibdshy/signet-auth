@@ -135,14 +135,16 @@ func TestUsernameValidationAndReservedNames(t *testing.T) {
 	}
 }
 
-func setUsernameSession(t *testing.T, client *signet.Client, email, password string) (string, string) {
+const setUsernameTestPassword = "correct horse"
+
+func setUsernameSession(t *testing.T, client *signet.Client, email string) (string, string) {
 	t.Helper()
 	ctx := context.Background()
-	signUp, err := client.SignUp(ctx, signet.SignUpInput{Email: email, Password: password})
+	signUp, err := client.SignUp(ctx, signet.SignUpInput{Email: email, Password: setUsernameTestPassword})
 	if err != nil {
 		t.Fatalf("SignUp: %v", err)
 	}
-	signIn, err := client.SignIn(ctx, signet.SignInInput{Email: email, Password: password})
+	signIn, err := client.SignIn(ctx, signet.SignInInput{Email: email, Password: setUsernameTestPassword})
 	if err != nil {
 		t.Fatalf("SignIn: %v", err)
 	}
@@ -152,7 +154,7 @@ func setUsernameSession(t *testing.T, client *signet.Client, email, password str
 func TestSetUsernameAddsToUserWithoutOne(t *testing.T) {
 	client, store := usernameClient(t, nil)
 	ctx := context.Background()
-	userID, sessionToken := setUsernameSession(t, client, "user@example.com", "correct horse")
+	userID, sessionToken := setUsernameSession(t, client, "user@example.com")
 
 	result, err := client.SetUsername(ctx, signet.SetUsernameInput{
 		UserID: userID, SessionToken: sessionToken, Username: "Ada.Lovelace",
@@ -255,7 +257,7 @@ func TestSetUsernameValidationAndTaken(t *testing.T) {
 		cfg.Username = &signet.UsernameConfig{Reserved: []string{"admin"}}
 	})
 	ctx := context.Background()
-	userID, token := setUsernameSession(t, client, "user@example.com", "correct horse")
+	userID, token := setUsernameSession(t, client, "user@example.com")
 
 	for _, name := range []string{"", "ab", "has space", "bad-name", "admin"} {
 		if _, err := client.SetUsername(ctx, signet.SetUsernameInput{
@@ -280,7 +282,7 @@ func TestSetUsernameRequiresFreshSessionAndRateLimit(t *testing.T) {
 	limiter := &testutil.Limiter{Allowed: true}
 	client, store := usernameClient(t, func(cfg *signet.Config) { cfg.RateLimiter = limiter })
 	ctx := context.Background()
-	userID, token := setUsernameSession(t, client, "user@example.com", "correct horse")
+	userID, token := setUsernameSession(t, client, "user@example.com")
 
 	if _, err := client.SetUsername(ctx, signet.SetUsernameInput{
 		UserID: userID, SessionToken: token, Username: "ada",
@@ -305,7 +307,7 @@ func TestSetUsernameRequiresFreshSessionAndRateLimit(t *testing.T) {
 	}
 
 	freshClient, _ := usernameClient(t, func(cfg *signet.Config) { cfg.RateLimiter = limiter })
-	freshID, freshToken := setUsernameSession(t, freshClient, "fresh@example.com", "correct horse")
+	freshID, freshToken := setUsernameSession(t, freshClient, "fresh@example.com")
 	limiter.Allowed = false
 	if _, err := freshClient.SetUsername(ctx, signet.SetUsernameInput{
 		UserID: freshID, SessionToken: freshToken, Username: "grace",
@@ -415,10 +417,12 @@ func TestSetUsernameRollsBackEarlierDeletesWhenDegradedStateFails(t *testing.T) 
 	}
 }
 
-func signInForSetUsername(t *testing.T, client *signet.Client, email, password string) (*httptest.ResponseRecorder, string) {
+func signInForSetUsername(t *testing.T, client *signet.Client) (*httptest.ResponseRecorder, string) {
 	t.Helper()
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/signin", strings.NewReader(`{"email":"`+email+`","password":"`+password+`"}`))
+	req := httptest.NewRequest(http.MethodPost, "/signin", strings.NewReader(
+		`{"email":"user@example.com","password":"`+setUsernameTestPassword+`"}`,
+	))
 	client.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("HTTP sign-in = %d, body %s", rec.Code, rec.Body.String())
@@ -451,7 +455,7 @@ func TestSetUsernameHTTPEndpoint(t *testing.T) {
 	if _, err := client.SignUp(ctx, signet.SignUpInput{Email: "user@example.com", Password: "correct horse"}); err != nil {
 		t.Fatalf("SignUp: %v", err)
 	}
-	signInRec, csrf := signInForSetUsername(t, client, "user@example.com", "correct horse")
+	signInRec, csrf := signInForSetUsername(t, client)
 	rec := setUsernameRequest(client, signInRec, csrf, `{"username":"Ada.Lovelace"}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
@@ -485,7 +489,7 @@ func TestSetUsernameHTTPRequiresCSRF(t *testing.T) {
 	if _, err := client.SignUp(context.Background(), signet.SignUpInput{Email: "user@example.com", Password: "correct horse"}); err != nil {
 		t.Fatalf("SignUp: %v", err)
 	}
-	signInRec, _ := signInForSetUsername(t, client, "user@example.com", "correct horse")
+	signInRec, _ := signInForSetUsername(t, client)
 	rec := setUsernameRequest(client, signInRec, "", `{"username":"ada"}`)
 	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "csrf") {
 		t.Fatalf("status = %d, body = %s, want 403 csrf", rec.Code, rec.Body.String())
@@ -503,7 +507,7 @@ func TestSetUsernameHTTPErrorCodes(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("second SignUp: %v", err)
 	}
-	signInRec, csrf := signInForSetUsername(t, client, "user@example.com", "correct horse")
+	signInRec, csrf := signInForSetUsername(t, client)
 	rec := setUsernameRequest(client, signInRec, csrf, `{"username":"ab"}`)
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "invalid_input") {
 		t.Fatalf("invalid: %d %s", rec.Code, rec.Body.String())
@@ -526,7 +530,7 @@ func TestSetUsernameHTTPStaleSession(t *testing.T) {
 	if _, err := client.SignUp(ctx, signet.SignUpInput{Email: "user@example.com", Password: "correct horse"}); err != nil {
 		t.Fatalf("SignUp: %v", err)
 	}
-	signInRec, csrf := signInForSetUsername(t, client, "user@example.com", "correct horse")
+	signInRec, csrf := signInForSetUsername(t, client)
 	var sessionCookie string
 	for _, c := range signInRec.Result().Cookies() {
 		if strings.Contains(c.Name, "session") {
