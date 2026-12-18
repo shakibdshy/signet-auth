@@ -790,7 +790,7 @@ func TestSetUsernameCleanupIgnoresCanceledRequestContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SignIn: %v", err)
 	}
-	old, err := store.Store.AccountByProvider(ctx, "username", "ada")
+	old, err := store.AccountByProvider(ctx, "username", "ada")
 	if err != nil {
 		t.Fatalf("AccountByProvider: %v", err)
 	}
@@ -808,7 +808,7 @@ func TestSetUsernameCleanupIgnoresCanceledRequestContext(t *testing.T) {
 	if got := store.cleanupErrors(); len(got) != 0 {
 		t.Fatalf("cleanup ran with canceled context: %v", got)
 	}
-	accounts, err := store.Store.AccountsForUser(ctx, signUp.User.ID)
+	accounts, err := store.AccountsForUser(ctx, signUp.User.ID)
 	if err != nil {
 		t.Fatalf("AccountsForUser: %v", err)
 	}
@@ -885,7 +885,7 @@ func TestSetUsernameReportsCleanupFailures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SignIn: %v", err)
 	}
-	old, err := store.Store.AccountByProvider(ctx, "username", "ada")
+	old, err := store.AccountByProvider(ctx, "username", "ada")
 	if err != nil {
 		t.Fatalf("AccountByProvider: %v", err)
 	}

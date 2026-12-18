@@ -207,7 +207,7 @@ func (s *Store) LockUserAccounts(ctx context.Context, userID string) (func(), er
 func advisoryLockKey(userID string) int64 {
 	h := fnv.New64a()
 	_, _ = h.Write([]byte("signet:username:" + userID))
-	return int64(h.Sum64())
+	return int64(h.Sum64()) //nolint:gosec // G115: advisory lock keys use the full 64-bit space.
 }
 
 // CreateSession implements the corresponding signet.Store method.
