@@ -27,13 +27,13 @@ type API interface {
 	VerifyEmailOTP(context.Context, core.VerifyEmailOTPInput) (*core.SignInResult, error)
 	SignOut(context.Context, core.SignOutInput) error
 	ChangePassword(context.Context, core.ChangePasswordInput) error
-	SetUsername(context.Context, core.SetUsernameInput) error
 	RequestEmailChange(context.Context, core.ChangeEmailInput) error
 	VerifyEmailChange(context.Context, core.VerifyEmailChangeInput) error
 	RequestUserDeletion(context.Context, core.RequestDeleteUserInput) error
 	DeleteUser(context.Context, core.ConfirmDeleteUserInput) error
 	ListAccounts(context.Context, core.ListAccountsInput) (*core.ListAccountsResult, error)
 	UnlinkAccount(context.Context, core.UnlinkAccountInput) error
+	SetUsername(context.Context, core.SetUsernameInput) (*core.SetUsernameResult, error)
 	SessionTokenFromRequest(*http.Request) string
 	VerifyAPIKey(context.Context, string) (*core.Principal, error)
 	ListAPIKeys(context.Context, core.ListAPIKeysInput) (*core.ListAPIKeysResult, error)
@@ -175,6 +175,7 @@ var Endpoints = []Endpoint{
 	{Name: "me"},
 	{Name: "accounts"},
 	{Name: "unlink-account"},
+	{Name: "set-username"},
 	{Name: "sessions"},
 	{Name: "session"},
 	{Name: "token", Anonymous: true},
@@ -184,7 +185,6 @@ var Endpoints = []Endpoint{
 	{Name: "reset-password"},
 	{Name: "change-password"},
 	{Name: "change-email"},
-	{Name: "set-username"},
 	{Name: "verify-change-email"},
 	{Name: "request-account-deletion"},
 	{Name: "confirm-account-deletion"},
@@ -310,6 +310,8 @@ func (h *Handler) Handler() http.Handler {
 			h.handleAccounts(w, r)
 		case "unlink-account":
 			h.handleUnlinkAccount(w, r)
+		case "set-username":
+			h.handleSetUsername(w, r)
 		case "sessions":
 			h.handleSessions(w, r)
 		case "session":
@@ -328,8 +330,6 @@ func (h *Handler) Handler() http.Handler {
 			h.handleChangePassword(w, r)
 		case "change-email":
 			h.handleChangeEmail(w, r)
-		case "set-username":
-			h.handleSetUsername(w, r)
 		case "verify-change-email":
 			h.handleVerifyEmailChange(w, r)
 		case "request-account-deletion":
@@ -1565,6 +1565,31 @@ func (h *Handler) handleUnlinkAccount(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (h *Handler) handleSetUsername(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	user, ok := h.api.Authenticate(w, r, true)
+	if !ok {
+		return
+	}
+	var in core.SetUsernameInput
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_input", "invalid request")
+		return
+	}
+	in.UserID = user.ID
+	in.SessionToken = h.api.SessionTokenFromRequest(r)
+	in.RateLimitKey = h.clientIP(r)
+	result, err := h.api.SetUsername(r.Context(), in)
+	if err != nil {
+		writeAuthError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
+}
+
 func (h *Handler) handleSessions(w http.ResponseWriter, r *http.Request) {
 	user, ok := h.api.Authenticate(w, r, true)
 	if !ok {
@@ -1723,29 +1748,6 @@ func (h *Handler) handleChangePassword(w http.ResponseWriter, r *http.Request) {
 	in.UserID = user.ID
 	in.RateLimitKey = h.clientIP(r)
 	if err := h.api.ChangePassword(r.Context(), in); err != nil {
-		writeAuthError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusOK)
-}
-
-func (h *Handler) handleSetUsername(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.api.Authenticate(w, r, true)
-	if !ok {
-		return
-	}
-	if r.Method != http.MethodPost {
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
-	var in core.SetUsernameInput
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_input", "invalid request")
-		return
-	}
-	in.UserID = user.ID
-	in.RateLimitKey = h.clientIP(r)
-	if err := h.api.SetUsername(r.Context(), in); err != nil {
 		writeAuthError(w, err)
 		return
 	}

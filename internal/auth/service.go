@@ -9,6 +9,7 @@ import (
 
 	"github.com/shakibdshy/signet-auth/internal/audit"
 	"github.com/shakibdshy/signet-auth/internal/core"
+	"github.com/shakibdshy/signet-auth/internal/keyedlock"
 	"github.com/shakibdshy/signet-auth/internal/secret"
 	"github.com/shakibdshy/signet-auth/internal/token"
 )
@@ -57,7 +58,10 @@ type Dependencies struct {
 }
 
 // Service implements the email/password flows.
-type Service struct{ deps Dependencies }
+type Service struct {
+	deps          Dependencies
+	usernameLocks keyedlock.Locker
+}
 
 // New returns an auth Service.
 func New(deps Dependencies) *Service { return &Service{deps: deps} }

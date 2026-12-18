@@ -59,11 +59,27 @@ err := auth.UnlinkAccount(ctx, signet.UnlinkAccountInput{
 Programmatic callers supply the raw Session token; the HTTP adapter derives it from the session
 cookie. A successful unlink flushes any configured Session cache.
 
-A Username cannot currently be changed or added after sign-up: unlinking the Username Account
-leaves the User signing in by email only, and no bundled method creates a Username Account for
-an existing User. Applications that need renames own that flow — it means writing the
-replacement `provider: "username"` Account (normalised and globally unique) through the Store
-and removing the old one under one freshness guard.
+## Setting or replacing a Username
+
+`SetUsername(ctx, SetUsernameInput) (*SetUsernameResult, error)` adds a Username Account when
+the User has none and replaces the existing one when present. It normalizes and validates the
+name exactly like sign-up and returns the stored, normalized Username.
+
+```go
+result, err := auth.SetUsername(ctx, signet.SetUsernameInput{
+    UserID: userID, Username: "Grace.Hopper", SessionToken: sessionToken,
+})
+```
+
+Like unlinking, it requires a Session created within `Accounts.FreshWindow`. A malformed or
+reserved name returns `ErrInvalidUsername` (`invalid_input`), and a name owned by another User
+returns `ErrUsernameTaken` (`username_taken`). Sending a name that normalizes to the User's
+current Username succeeds without changing anything. A successful replacement deletes the old
+Username Account, so the old name no longer resolves and exactly one Username Account remains.
+Username sign-in also requires a password credential Account, so adding or replacing a Username
+does not enable password sign-in for an OAuth-only User.
+The Store contract is unchanged: creating the replacement before deleting the old Account lets a
+storage failure restore the previous Username.
 
 ## HTTP endpoints
 
@@ -71,5 +87,6 @@ and removing the old one under one freshness guard.
 | --- | --- | --- | --- |
 | `accounts` | GET | yes | List safe Account fields. |
 | `unlink-account` | POST | yes | Unlink one Account; requires CSRF and a fresh Session. |
+| `set-username` | POST | yes | Add or replace the User's Username; requires CSRF and a fresh Session. |
 
 See [HTTP API](/docs/http-api).

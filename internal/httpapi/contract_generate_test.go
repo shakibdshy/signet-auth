@@ -138,6 +138,78 @@ func TestGenerateDocumentsAuthenticationRequirements(t *testing.T) {
 	}
 }
 
+func TestGenerateSetUsernameContract(t *testing.T) {
+	data, err := Generate(ContractFor())
+	if err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+	var doc struct {
+		Paths map[string]struct {
+			Post struct {
+				Security    []map[string][]string `json:"security"`
+				RequestBody struct {
+					Content map[string]struct {
+						Schema struct {
+							Ref string `json:"$ref"`
+						} `json:"schema"`
+					} `json:"content"`
+				} `json:"requestBody"`
+				Responses map[string]struct {
+					Content map[string]struct {
+						Schema struct {
+							Ref        string                     `json:"$ref"`
+							Properties map[string]json.RawMessage `json:"properties"`
+							Required   []string                   `json:"required"`
+						} `json:"schema"`
+					} `json:"content"`
+				} `json:"responses"`
+			} `json:"post"`
+		} `json:"paths"`
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]json.RawMessage `json:"properties"`
+				Required   []string                   `json:"required"`
+			} `json:"schemas"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	path, ok := doc.Paths["/set-username"]
+	if !ok {
+		t.Fatal("missing /set-username path")
+	}
+	op := path.Post
+	if len(op.Security) == 0 {
+		t.Error("set-username has no security requirement")
+	}
+	if got := op.RequestBody.Content["application/json"].Schema.Ref; got != "#/components/schemas/SetUsernameInput" {
+		t.Errorf("request schema = %q, want SetUsernameInput", got)
+	}
+	response := op.Responses["200"].Content["application/json"].Schema
+	if response.Ref != "#/components/schemas/SetUsernameResult" {
+		t.Errorf("200 response ref = %q, want SetUsernameResult", response.Ref)
+	}
+	for _, name := range []string{"SetUsernameInput", "SetUsernameResult"} {
+		schema, ok := doc.Components.Schemas[name]
+		if !ok {
+			t.Fatalf("missing %s schema", name)
+		}
+		if _, ok := schema.Properties["username"]; !ok {
+			t.Errorf("%s missing username property", name)
+		}
+		if len(schema.Required) != 1 || schema.Required[0] != "username" {
+			t.Errorf("%s required = %v, want [username]", name, schema.Required)
+		}
+	}
+	input := doc.Components.Schemas["SetUsernameInput"]
+	for _, hidden := range []string{"user_id", "session_token", "rate_limit_key"} {
+		if _, ok := input.Properties[hidden]; ok {
+			t.Errorf("SetUsernameInput must not expose %q", hidden)
+		}
+	}
+}
+
 func TestGenerateReturnsErrorForUnknownResponseRef(t *testing.T) {
 	contract := ContractFor()
 	contract.Endpoints[0].Methods[0].Response = ResponseSpec{Ref: "NoSuchType"}

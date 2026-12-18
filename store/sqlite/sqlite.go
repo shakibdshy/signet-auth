@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/shakibdshy/signet-auth"
+	"github.com/shakibdshy/signet-auth/internal/keyedlock"
 	"github.com/shakibdshy/signet-auth/internal/sqlfiles"
 )
 
@@ -20,7 +21,8 @@ var Migrations embed.FS
 
 // Store implements signet.Store on a caller-owned database.
 type Store struct {
-	db *sql.DB
+	db    *sql.DB
+	locks keyedlock.Locker
 }
 
 var _ signet.Store = (*Store)(nil)
@@ -202,6 +204,12 @@ func (s *Store) UpdateAccount(ctx context.Context, account *signet.Account) erro
 func (s *Store) DeleteAccount(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM signet_accounts WHERE id = ?", id)
 	return err
+}
+
+// LockUserAccounts serializes Username changes for one User among services
+// sharing this Store in one process.
+func (s *Store) LockUserAccounts(ctx context.Context, userID string) (func(), error) {
+	return s.locks.Lock(ctx, userID)
 }
 
 // CreateSession implements the corresponding signet.Store method.

@@ -452,6 +452,12 @@ type ListAccountsResult = core.ListAccountsResult
 // UnlinkAccountInput identifies one Account to unlink.
 type UnlinkAccountInput = core.UnlinkAccountInput
 
+// SetUsernameInput sets or replaces a User's Username.
+type SetUsernameInput = core.SetUsernameInput
+
+// SetUsernameResult carries the stored, normalized Username.
+type SetUsernameResult = core.SetUsernameResult
+
 // SessionInfo is the safe representation of a Session.
 type SessionInfo = core.SessionInfo
 
@@ -530,9 +536,6 @@ type VerifyEmailChangeInput = core.VerifyEmailChangeInput
 
 // ChangePasswordInput carries the current and new password for an authenticated User.
 type ChangePasswordInput = core.ChangePasswordInput
-
-// SetUsernameInput assigns a Username to an authenticated User who has none.
-type SetUsernameInput = core.SetUsernameInput
 
 // SendVerificationInput requests a verification email for an email address.
 type SendVerificationInput = core.SendVerificationInput

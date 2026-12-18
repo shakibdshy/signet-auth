@@ -36,7 +36,6 @@ only `github.com/shakibdshy/signet-auth`.
 | `RequestEmailChange(ctx, ChangeEmailInput) error` | Issue a single-use proof to a new email address. |
 | `VerifyEmailChange(ctx, VerifyEmailChangeInput) error` | Consume the proof and commit the new address. |
 | `ChangePassword(ctx, ChangePasswordInput) error` | Verify the current password, revoke all Sessions and Tokens, then replace the verifier. |
-| `SetUsername(ctx, SetUsernameInput) error` | Assign a unique, one-time Username to a User who does not have one. |
 | `SendVerification(ctx, SendVerificationInput) error` | Issue an email-verification Token. |
 | `VerifyEmail(ctx, VerifyEmailInput) error` | Consume a verification Token and mark the User verified. |
 | `SendPasswordReset(ctx, SendPasswordResetInput) error` | Issue a password-reset Token. |
@@ -48,6 +47,7 @@ only `github.com/shakibdshy/signet-auth`.
 | `VerifyAccessToken(ctx, raw string) (*User, error)` | Validate an Access token and load its User. |
 | `ListAccounts(ctx, ListAccountsInput) (*ListAccountsResult, error)` | List safe Account fields for a User. |
 | `UnlinkAccount(ctx, UnlinkAccountInput) error` | Unlink one guarded Account. |
+| `SetUsername(ctx, SetUsernameInput) (*SetUsernameResult, error)` | Add or replace a User's Username after a fresh Session check. |
 | `EnableTwoFactor(ctx, EnableTwoFactorInput) (*EnableTwoFactorResult, error)` | Start TOTP enrollment. |
 | `VerifyTwoFactor(ctx, VerifyTwoFactorInput) (*SignInResult, error)` | Exchange a challenge and code for a Session. |
 | `DisableTwoFactor(ctx, DisableTwoFactorInput) error` | Remove Second factor enrollment. |
@@ -70,10 +70,11 @@ only `github.com/shakibdshy/signet-auth`.
 - **Configuration:** `Config`, `CookieConfig`, `SessionConfig`, `PasswordConfig`, `JWTConfig`,
   `OAuthConfig`.
 - **Inputs and results:** `SignUpInput`, `SignUpResult`, `SignInInput`, `SignInResult`,
-  `SignOutInput`, `RequestDeleteUserInput`, `ConfirmDeleteUserInput`, `ChangeEmailInput`, `VerifyEmailChangeInput`, `ChangePasswordInput`, `SetUsernameInput`, `SendVerificationInput`, `VerifyEmailInput`, `SendPasswordResetInput`,
+  `SignOutInput`, `RequestDeleteUserInput`, `ConfirmDeleteUserInput`, `ChangeEmailInput`, `VerifyEmailChangeInput`, `ChangePasswordInput`, `SendVerificationInput`, `VerifyEmailInput`, `SendPasswordResetInput`,
   `ResetPasswordInput`, `TokenInput`, `TokenPair`, `OAuthStartInput`, `OAuthStartResult`,
   `OAuthCallbackInput`, `OAuthCallbackResult`, `LinkOAuthAccountInput`, `ListSessionsInput`,
-  `ListSessionsResult`, `RevokeSessionInput`, `RevokeAllSessionsInput`, `TemplateData`, `Message`.
+  `ListSessionsResult`, `RevokeSessionInput`, `RevokeAllSessionsInput`, `SetUsernameInput`,
+  `SetUsernameResult`, `TemplateData`, `Message`.
 - **Helpers:** `SystemClock`, `Argon2idHasher`, `TokenKind`, `Version`, `DefaultTemplates`.
 - **Errors:** exported sentinels such as `ErrNotFound`, `ErrInvalidCredentials`,
   `ErrTokenInvalid` and `ErrRefreshReuse` — see [Errors](/docs/errors).

@@ -241,6 +241,10 @@ func ContractFor() Contract {
 			{Name: "unlink-account", Methods: []Method{{
 				Verb: "POST", Request: reflect.TypeOf(core.UnlinkAccountInput{}), Status: http.StatusOK,
 			}}},
+			{Name: "set-username", Auth: true, Methods: []Method{{
+				Verb: "POST", Request: reflect.TypeOf(core.SetUsernameInput{}),
+				Response: ResponseSpec{Ref: "SetUsernameResult"}, Status: http.StatusOK,
+			}}},
 			{Name: "enable-two-factor", Methods: []Method{{
 				Verb: "POST", Request: reflect.TypeOf(core.EnableTwoFactorInput{}),
 				Response: ResponseSpec{Fields: []Field{
@@ -330,9 +334,6 @@ func ContractFor() Contract {
 			{Name: "change-password", Auth: true, Methods: []Method{{
 				Verb: "POST", Request: reflect.TypeOf(core.ChangePasswordInput{}), Status: http.StatusOK,
 			}}},
-			{Name: "set-username", Auth: true, Methods: []Method{{
-				Verb: "POST", Request: reflect.TypeOf(core.SetUsernameInput{}), Status: http.StatusOK,
-			}}},
 			{Name: "oauth/start", Anonymous: true, Methods: []Method{{
 				Verb: "POST", Request: reflect.TypeOf(core.OAuthStartInput{}),
 				Response: ResponseSpec{Ref: "OAuthStartResult"}, Status: http.StatusOK,
@@ -398,7 +399,6 @@ func ContractFor() Contract {
 			{core.ErrCaptchaUnavailable, http.StatusServiceUnavailable, "captcha_unavailable", "captcha provider unavailable"},
 			{core.ErrInvalidUsername, http.StatusBadRequest, "invalid_input", "invalid username"},
 			{core.ErrUsernameTaken, http.StatusBadRequest, "username_taken", "username already taken"},
-			{core.ErrUsernameAlreadySet, http.StatusConflict, "username_already_set", "username is already set"},
 			{core.ErrLastAccount, http.StatusBadRequest, "last_account", "cannot unlink the last account"},
 			{core.ErrTOTPNotEnabled, http.StatusBadRequest, "two_factor_not_enabled", "second factor is not enabled"},
 			{core.ErrTOTPInvalid, http.StatusUnauthorized, "invalid_code", "invalid second factor code"},

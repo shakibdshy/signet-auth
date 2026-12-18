@@ -173,6 +173,13 @@ type AccountStore interface {
 	DeleteAccount(context.Context, string) error
 }
 
+// UserAccountLocker is an optional Store capability that serializes Account
+// changes for one User across service instances. LockUserAccounts blocks until
+// the caller holds the User's lock and returns a function that releases it.
+type UserAccountLocker interface {
+	LockUserAccounts(context.Context, string) (func(), error)
+}
+
 // SessionStore persists Sessions.
 type SessionStore interface {
 	CreateSession(context.Context, *Session) error
@@ -1330,6 +1337,20 @@ type UnlinkAccountInput struct {
 	RateLimitKey string `json:"-"`
 }
 
+// SetUsernameInput sets a User's Username, adding it when absent and replacing
+// it when present.
+type SetUsernameInput struct {
+	UserID       string `json:"-"`
+	Username     string `json:"username"`
+	SessionToken string `json:"-"`
+	RateLimitKey string `json:"-"`
+}
+
+// SetUsernameResult carries the stored, normalized Username.
+type SetUsernameResult struct {
+	Username string `json:"username"`
+}
+
 // EnableTwoFactorInput enables Second factor enrollment.
 type EnableTwoFactorInput struct {
 	UserID       string `json:"-"`
@@ -1466,13 +1487,6 @@ type ChangePasswordInput struct {
 	CurrentPassword string `json:"current_password"`
 	NewPassword     string `json:"new_password"`
 	RateLimitKey    string `json:"-"`
-}
-
-// SetUsernameInput assigns a Username to an authenticated User who has none.
-type SetUsernameInput struct {
-	UserID       string `json:"-"`
-	Username     string `json:"username"`
-	RateLimitKey string `json:"-"`
 }
 
 // RequestDeleteUserInput identifies the User requesting account deletion.
@@ -1642,8 +1656,6 @@ var (
 	ErrInvalidUsername = errors.New("signet: invalid username")
 	// ErrUsernameTaken reports a Username already owned by another User.
 	ErrUsernameTaken = errors.New("signet: username already taken")
-	// ErrUsernameAlreadySet reports a User who already has a Username.
-	ErrUsernameAlreadySet = errors.New("signet: username already set")
 	// ErrLastAccount reports an unlink that would leave a User with no Account.
 	ErrLastAccount = errors.New("signet: cannot unlink the last account")
 	// ErrTOTPNotEnabled reports a Second factor operation for an unenrolled User.

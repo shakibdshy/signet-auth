@@ -9,7 +9,7 @@ The person whose identity Signet manages. A User is the stable subject that Acco
 _Avoid_: account, member, principal
 
 **Account**:
-A named way a User authenticates: either a credential or a link to an external identity provider. A User has at most one credential Account and may have several provider Accounts.
+A named way a User is identified or authenticates: a credential, a Username, or a link to an external identity provider. A User has at most one credential Account and may have several provider Accounts.
 _Avoid_: provider, login method, identity
 
 **Credential account**:
@@ -57,7 +57,7 @@ A URL carrying a single-use Token that signs a User in when opened.
 _Avoid_: login link, sign-in link
 
 **Username**:
-A human-chosen identifier for a User, represented as an Account whose name is the identifier.
+A human-chosen identifier for a User, represented as an Account whose name is the identifier. A User has at most one Username; it can be set or replaced after sign-up.
 _Avoid_: handle, login name
 
 **Display name**:

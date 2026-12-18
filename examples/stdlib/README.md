@@ -135,6 +135,45 @@ curl -s -o /dev/null -w '%{http_code}\n' -b jar.txt http://localhost:8080/privat
 
 Sign-up again after step 2 with the same email? Use a new address, or expect `email_exists`.
 
+## Username management
+
+`POST /auth/set-username` adds a Username when the User has none, or replaces the
+current one. It is served by `auth.Handler()` like every other endpoint, so
+deploying this example is all that is needed — no extra environment variable,
+table or migration. The request needs the Session cookie and the CSRF token from
+sign-in, and the Session must be younger than `Accounts.FreshWindow` (five
+minutes here). The body is `{"username":"..."}` and the response carries the
+stored, normalized value.
+
+After signing in with steps 1–3 above:
+
+```sh
+curl -s -b jar.txt -c jar.txt -H "X-CSRF-Token: $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"Ada.Lovelace"}' \
+  http://localhost:8080/auth/set-username
+# → 200 {"username":"ada.lovelace"}
+```
+
+Names are normalized and validated by `Config.Username`; the example keeps the
+defaults (lowercase, 3–30 characters, `[a-z0-9_.]`, no reserved names). Sending
+the current Username is an idempotent no-op. A name owned by another User returns
+`400 username_taken`, a malformed or reserved name returns `400 invalid_input`,
+and a stale Session returns `403 session_not_fresh` — sign in again and retry.
+A successful replacement makes the old Username stop resolving and the new one
+start resolving, while leaving exactly one Username Account on the User. Username
+sign-in also requires a password credential Account, so adding or replacing a
+Username does not enable password sign-in for an OAuth-only User.
+
+The typed frontend client adds the CSRF header for you. Point it at the deployed
+backend plus the `/auth` mount prefix, using the same-origin proxy described
+below:
+
+```ts
+const { username } = await auth.setUsername({ username: 'Ada.Lovelace' });
+// username === 'ada.lovelace'
+```
+
 ## Self-serve organizations
 
 Any authenticated user can create an organization and manage its members. The

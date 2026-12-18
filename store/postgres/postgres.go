@@ -6,6 +6,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/shakibdshy/signet-auth"
+	"github.com/shakibdshy/signet-auth/internal/keyedlock"
 	"github.com/shakibdshy/signet-auth/internal/sqlfiles"
 )
 
@@ -23,7 +25,8 @@ var Migrations embed.FS
 
 // Store implements signet.Store on a caller-owned connection pool.
 type Store struct {
-	pool *pgxpool.Pool
+	pool  *pgxpool.Pool
+	locks keyedlock.Locker
 }
 
 var _ signet.Store = (*Store)(nil)
@@ -158,6 +161,53 @@ func (s *Store) UpdateAccount(ctx context.Context, account *signet.Account) erro
 func (s *Store) DeleteAccount(ctx context.Context, id string) error {
 	_, err := s.pool.Exec(ctx, "DELETE FROM signet_accounts WHERE id = $1", id)
 	return err
+}
+
+// LockUserAccounts serializes Username changes for one User across service
+// instances sharing the database, using a PostgreSQL advisory lock. The lock
+// lives on a short-lived dedicated connection so waiting callers cannot starve
+// the application's connection pool.
+func (s *Store) LockUserAccounts(ctx context.Context, userID string) (func(), error) {
+	unlockLocal, err := s.locks.Lock(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	poolCfg := s.pool.Config()
+	connCfg := poolCfg.ConnConfig.Copy()
+	if poolCfg.BeforeConnect != nil {
+		if err := poolCfg.BeforeConnect(ctx, connCfg); err != nil {
+			unlockLocal()
+			return nil, err
+		}
+	}
+	conn, err := pgx.ConnectConfig(ctx, connCfg)
+	if err != nil {
+		unlockLocal()
+		return nil, err
+	}
+	key := advisoryLockKey(userID)
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", key); err != nil {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = conn.Close(closeCtx)
+		cancel()
+		unlockLocal()
+		return nil, err
+	}
+	return func() {
+		unlockCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_, _ = conn.Exec(unlockCtx, "SELECT pg_advisory_unlock($1)", key)
+		cancel()
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		_ = conn.Close(closeCtx)
+		closeCancel()
+		unlockLocal()
+	}, nil
+}
+
+func advisoryLockKey(userID string) int64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte("signet:username:" + userID))
+	return int64(h.Sum64()) //nolint:gosec // G115: advisory lock keys use the full 64-bit space.
 }
 
 // CreateSession implements the corresponding signet.Store method.
