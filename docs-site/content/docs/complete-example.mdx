@@ -172,6 +172,9 @@ err = auth.UnlinkAccount(ctx, signet.UnlinkAccountInput{
 username, err := auth.SetUsername(ctx, signet.SetUsernameInput{
 	UserID: signUp.User.ID, Username: "Ada.Lovelace", SessionToken: result.SessionToken,
 })
+if err != nil {
+	return err
+}
 _ = username.Username // "ada.lovelace"
 enabled, err := auth.EnableTwoFactor(ctx, signet.EnableTwoFactorInput{
 	UserID: signUp.User.ID, Password: "correct horse",
