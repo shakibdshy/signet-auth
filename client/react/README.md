@@ -13,8 +13,8 @@ state instead of each one calling the Go API on its own.
 | Calls that backend from a frontend | Browser, Node.js | TypeScript, JavaScript | `@shakibdshy/signet-auth-client` |
 | **Shares that Session with React components and guards routes** | Browser | TypeScript, React | **`@shakibdshy/signet-auth-react`** (this package) |
 
-Current version: **`1.0.0-rc.1`**, a release candidate: the contract is frozen and only release-blocking fixes land before
-`v1.0.0`. The Go module (`v1.0.0-rc.1`) and both npm packages (`1.0.0-rc.1`) are released
+Current version: **`1.0.0-rc.2`**, a release candidate: the contract is frozen and only additive changes and release-blocking fixes land before
+`v1.0.0`. The Go module (`v1.0.0-rc.2`) and both npm packages (`1.0.0-rc.2`) are released
 together at the same version.
 
 > **This package does not implement authentication.** It is a thin layer over the typed
@@ -40,7 +40,7 @@ together at the same version.
 ## Install
 
 ```sh
-npm install @shakibdshy/signet-auth-react@1.0.0-rc.1
+npm install @shakibdshy/signet-auth-react@1.0.0-rc.2
 ```
 
 This also installs `@shakibdshy/signet-auth-client`. Do not install the client separately.

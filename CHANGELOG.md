@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0-rc.2] - 2026-12-18
+
+### Added
+
+- Users can now set or replace a Username after sign-up with
+  `POST /set-username`: authenticated and CSRF-protected, requiring a Session
+  fresh within `Accounts.FreshWindow`. The value is normalized, validated
+  against `UsernameConfig` and stored as a `username` Account; replacing an
+  existing Username is atomic, and sending the current one is an idempotent
+  no-op. A taken name returns `ErrUsernameTaken`, malformed or reserved names
+  return `ErrInvalidUsername`, and a foreign, revoked or stale Session returns
+  `ErrForbidden` or `ErrSessionNotFresh`. The new `username_set` audit event is
+  recorded only when the value changes. Adds `Client.SetUsername` to the Go
+  API, `setUsername` to the typed TypeScript client, the `POST /set-username`
+  OpenAPI contract, and step-by-step Go, HTTP and frontend client guides.
+  Username sign-in still requires a password credential Account.
+- OAuth sign-in populates an empty User `name` and the new additive
+  `avatar_url` from GitHub, Google and generic OIDC profiles as unverified
+  display hints, including on explicit linking; provider values never
+  overwrite user-chosen fields. Adds additive Postgres migration `0003` and a
+  guarded SQLite column for `avatar_url`, and accepts `avatar_url` in
+  `UpdateUser`.
+- The stdlib example supports env-driven Google and GitHub sign-in, `.env`
+  loading, opt-in CORS for an external frontend, and a documented
+  set-username flow.
+
+### Fixed
+
+- `POST /signout` with an empty `session_token` — for example from browser
+  clients that cannot read the HttpOnly Session cookie — now falls back to the
+  Session cookie and revokes the server-side Session instead of silently
+  no-oping.
+- The stdlib example's in-memory rate limiter uses a fixed window instead of a
+  cumulative counter that locked a key out permanently after ten requests.
+- OAuth setup guides now build `RedirectBaseURL` with the configured
+  `PathPrefix` (Signet appends `/oauth/callback`), link the provider consoles,
+  and document callback troubleshooting.
+
 ## [1.0.0-rc.1] - 2026-12-01
 
 ### Added
